@@ -1,0 +1,268 @@
+<template>
+  <div class="profile-page">
+
+    <!-- ── Header ─────────────────────────────────────────────────────── -->
+    <div class="page-header">
+      <h2>Mi Perfil</h2>
+      <p class="page-subtitle">Información de tu cuenta y sesiones activas</p>
+    </div>
+
+    <!-- ── User card ──────────────────────────────────────────────────── -->
+    <div class="profile-card">
+      <div class="avatar-large">{{ auth.user?.name?.charAt(0)?.toUpperCase() }}</div>
+      <div class="profile-info">
+        <h3>{{ auth.user?.name }}</h3>
+        <span class="email">{{ auth.user?.email }}</span>
+        <span class="role-badge">{{ roleName }}</span>
+      </div>
+    </div>
+
+    <!-- ── Active sessions ────────────────────────────────────────────── -->
+    <div class="sessions-section">
+      <div class="section-header">
+        <h3>Sesiones activas</h3>
+        <button
+          v-if="sessions.length > 1"
+          class="btn-revoke-all"
+          @click="revokeAll"
+          :disabled="revoking"
+        >
+          Cerrar todas las otras sesiones
+        </button>
+      </div>
+
+      <div v-if="loading" class="sessions-loading">Cargando sesiones…</div>
+      <div v-else-if="sessions.length === 0" class="sessions-empty">No hay sesiones activas.</div>
+
+      <div v-else class="sessions-list">
+        <div
+          v-for="s in sessions"
+          :key="s.id"
+          :class="['session-card', { 'session-current': s.isCurrent }]"
+        >
+          <!-- Device icon -->
+          <div class="session-icon">
+            <svg v-if="isMobile(s.userAgent)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12" y2="18"/>
+            </svg>
+            <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>
+            </svg>
+          </div>
+
+          <!-- Details -->
+          <div class="session-details">
+            <div class="session-title">
+              <span class="session-browser">{{ parseBrowser(s.userAgent) }}</span>
+              <span v-if="s.isCurrent" class="badge-current">Esta sesión</span>
+            </div>
+            <div class="session-meta">
+              <span v-if="s.location">📍 {{ s.location }}</span>
+              <span v-if="s.ipAddress" class="session-ip">{{ s.ipAddress }}</span>
+            </div>
+            <div class="session-dates">
+              <span>Inicio: {{ formatDate(s.createdAt) }}</span>
+              <span v-if="s.lastSeenAt"> · Última actividad: {{ formatDate(s.lastSeenAt) }}</span>
+            </div>
+          </div>
+
+          <!-- Action -->
+          <button
+            v-if="!s.isCurrent"
+            class="btn-revoke"
+            @click="revoke(s.id)"
+            :disabled="revoking"
+            title="Cerrar esta sesión"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+            Cerrar
+          </button>
+        </div>
+      </div>
+
+      <p v-if="error" class="sessions-error">{{ error }}</p>
+    </div>
+
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue'
+import { useAuthStore } from '@/stores/auth'
+import { authApi } from '@/services/api'
+
+const auth = useAuthStore()
+
+const sessions  = ref<any[]>([])
+const loading   = ref(true)
+const revoking  = ref(false)
+const error     = ref('')
+
+const roleName = computed(() => {
+  if (auth.user?.isSuperAdmin) return 'Super Admin'
+  if (auth.user?.role === 'admin') return 'Admin'
+  return 'Agente'
+})
+
+onMounted(loadSessions)
+
+async function loadSessions() {
+  loading.value = true
+  error.value   = ''
+  try {
+    sessions.value = (await authApi.getSessions()) as any[]
+  } catch {
+    error.value = 'No se pudieron cargar las sesiones.'
+  } finally {
+    loading.value = false
+  }
+}
+
+async function revoke(id: string) {
+  revoking.value = true
+  try {
+    await authApi.revokeSession(id)
+    sessions.value = sessions.value.filter(s => s.id !== id)
+  } catch {
+    error.value = 'Error al cerrar la sesión.'
+  } finally {
+    revoking.value = false
+  }
+}
+
+async function revokeAll() {
+  if (!confirm('¿Cerrar todas las sesiones excepto la actual?')) return
+  revoking.value = true
+  try {
+    await authApi.revokeAllOtherSessions()
+    sessions.value = sessions.value.filter(s => s.isCurrent)
+  } catch {
+    error.value = 'Error al cerrar las sesiones.'
+  } finally {
+    revoking.value = false
+  }
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────
+
+function isMobile(ua: string | null): boolean {
+  if (!ua) return false
+  return /mobile|android|iphone|ipad/i.test(ua)
+}
+
+function parseBrowser(ua: string | null): string {
+  if (!ua) return 'Dispositivo desconocido'
+  const device = isMobile(ua) ? 'Móvil' : 'Escritorio'
+  let browser = 'Navegador desconocido'
+  if (/edg\//i.test(ua))         browser = 'Microsoft Edge'
+  else if (/firefox\//i.test(ua)) browser = 'Firefox'
+  else if (/opr\//i.test(ua))     browser = 'Opera'
+  else if (/chrome\//i.test(ua))  browser = 'Chrome'
+  else if (/safari\//i.test(ua))  browser = 'Safari'
+  return `${browser} · ${device}`
+}
+
+function formatDate(iso: string): string {
+  if (!iso) return '-'
+  return new Date(iso).toLocaleString('es', {
+    day: '2-digit', month: 'short', year: 'numeric',
+    hour: '2-digit', minute: '2-digit',
+  })
+}
+</script>
+
+<style scoped>
+.profile-page { max-width: 720px; margin: 0 auto; padding: 28px 20px; }
+
+.page-header  { margin-bottom: 24px; }
+.page-header h2 { font-size: 22px; font-weight: 700; margin: 0 0 4px; }
+.page-subtitle  { font-size: 13px; color: #888; margin: 0; }
+
+/* ── User card ── */
+.profile-card {
+  display: flex; align-items: center; gap: 16px;
+  background: #fff; border: 1px solid #e5e7eb; border-radius: 12px;
+  padding: 20px 24px; margin-bottom: 28px;
+}
+.avatar-large {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: #6366f1; color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; font-weight: 700; flex-shrink: 0;
+}
+.profile-info { display: flex; flex-direction: column; gap: 4px; }
+.profile-info h3 { margin: 0; font-size: 17px; font-weight: 600; }
+.email  { font-size: 13px; color: #666; }
+.role-badge {
+  display: inline-block; padding: 2px 10px; border-radius: 99px;
+  background: #ede9fe; color: #7c3aed; font-size: 11px; font-weight: 600;
+  width: fit-content;
+}
+
+/* ── Sessions ── */
+.sessions-section { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; }
+
+.section-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 18px;
+}
+.section-header h3 { margin: 0; font-size: 16px; font-weight: 600; }
+
+.btn-revoke-all {
+  font-size: 12px; padding: 6px 14px; border-radius: 6px;
+  border: 1px solid #fee2e2; background: #fff; color: #dc2626;
+  cursor: pointer; transition: background .15s;
+}
+.btn-revoke-all:hover:not(:disabled) { background: #fee2e2; }
+
+.sessions-loading, .sessions-empty { text-align: center; color: #888; padding: 24px 0; font-size: 14px; }
+.sessions-error { color: #dc2626; font-size: 13px; margin-top: 12px; }
+
+.sessions-list { display: flex; flex-direction: column; gap: 10px; }
+
+.session-card {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 16px; border-radius: 10px;
+  border: 1px solid #f0f0f0; background: #fafafa;
+  transition: border-color .15s;
+}
+.session-card:hover { border-color: #d1d5db; }
+.session-current { border-color: #a5b4fc; background: #f5f3ff; }
+
+.session-icon {
+  width: 36px; height: 36px; border-radius: 8px;
+  background: #f3f4f6; display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.session-icon svg { width: 18px; height: 18px; color: #6b7280; }
+
+.session-details { flex: 1; min-width: 0; }
+.session-title   { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
+.session-browser { font-size: 14px; font-weight: 600; }
+
+.badge-current {
+  font-size: 10px; padding: 2px 8px; border-radius: 99px;
+  background: #6366f1; color: #fff; font-weight: 600;
+}
+.session-meta {
+  font-size: 12px; color: #6b7280;
+  display: flex; gap: 10px; margin-bottom: 2px;
+}
+.session-ip   { font-family: monospace; }
+.session-dates { font-size: 11px; color: #9ca3af; }
+
+.btn-revoke {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 12px; padding: 6px 12px; border-radius: 7px;
+  border: 1px solid #fee2e2; background: #fff; color: #dc2626;
+  cursor: pointer; white-space: nowrap; transition: background .15s;
+  flex-shrink: 0;
+}
+.btn-revoke svg { width: 13px; height: 13px; }
+.btn-revoke:hover:not(:disabled) { background: #fee2e2; }
+.btn-revoke:disabled, .btn-revoke-all:disabled { opacity: 0.5; cursor: not-allowed; }
+</style>

@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment (NEVER commit valores reales)
+.env.development
+.env.production
+.env.local
+.env 
+.env.test
+.env.developer
+package-lock.json
+# Sí commitear:
+# .env.example      ← plantilla segura sin credenciales
+# .env.development  ← solo si no tiene secrets (aquí no tiene)
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
