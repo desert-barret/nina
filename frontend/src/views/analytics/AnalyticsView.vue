@@ -11,6 +11,9 @@
         <p class="db-subtitle">Actualizado: {{ lastUpdated || '—' }}</p>
       </div>
       <div class="db-appbar-right">
+        <select v-if="apps.length > 1" v-model="selectedAppId" class="ctrl-sel" @change="onAppChange">
+          <option v-for="a in apps" :key="a.id" :value="a.id">{{ a.name }}</option>
+        </select>
         <div class="date-range-ctrl">
           <select v-model="quickRange" class="ctrl-sel" @change="applyQuickRange">
             <option value="7">7 días</option>
@@ -608,7 +611,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { analyticsApi, companiesApi } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import dayjs from 'dayjs'
@@ -620,8 +623,11 @@ const PAD   = 16
 
 // ─── State ───────────────────────────────────────────────────────────────────
 const route     = useRoute()
+const router    = useRouter()
 const authStore = useAuthStore()
-const appId     = computed(() => parseInt(route.params.companyId as string))
+const apps      = ref<any[]>([])
+const selectedAppId = ref<number | null>(null)
+const appId     = computed(() => selectedAppId.value ?? parseInt(route.params.companyId as string))
 
 const isAgent = computed(() => {
   if (authStore.user?.isSuperAdmin) return false
@@ -724,12 +730,25 @@ function costPerKBadge(m: any): string {
 }
 
 // ─── Load ─────────────────────────────────────────────────────────────────────
+function onAppChange() {
+  if (selectedAppId.value) {
+    localStorage.setItem('currentAppId', String(selectedAppId.value))
+    router.replace(`/analytics/${selectedAppId.value}`)
+  }
+  applyQuickRange()
+}
+
 onMounted(async () => {
   if (!authStore.user) await authStore.fetchMe()
   try {
-    const app: any = await companiesApi.getOne(appId.value)
-    appName.value = app.name
+    const myApps = (await companiesApi.getMine()) as any[]
+    apps.value = myApps ?? []
   } catch {}
+  const routeId = parseInt(route.params.companyId as string)
+  const stored = parseInt(localStorage.getItem('currentAppId') ?? '')
+  const match = apps.value.find(a => a.id === routeId) ?? apps.value.find(a => a.id === stored) ?? apps.value[0]
+  selectedAppId.value = match ? match.id : routeId
+  appName.value = match?.name ?? ''
   applyQuickRange()
 })
 
@@ -745,8 +764,11 @@ function applyQuickRange() {
 }
 
 async function loadAll() {
+  if (!appId.value) return
   loading.value = true
   accessDenied.value = false
+  const currentApp = apps.value.find(a => a.id === appId.value)
+  if (currentApp) appName.value = currentApp.name
   const params = dateFrom.value || dateTo.value
     ? { dateFrom: dateFrom.value || undefined, dateTo: dateTo.value || undefined }
     : undefined
