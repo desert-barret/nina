@@ -134,7 +134,7 @@ export class AiService {
     userMessage: string,
     flows: Flow[],
     faqContext?: string,
-  ): Promise<{ reply: string; triggerFlow?: string; priority?: string } | null> {
+  ): Promise<{ reply: string; triggerFlow?: string; priority?: string; tokenUsage?: { promptTokens: number; completionTokens: number } } | null> {
     try {
       const setting = await this.aiSettingsRepo.findOne({
         where: { botId: conversation.botId, isActive: true },
@@ -201,7 +201,8 @@ Usa el [PRIORITY:xxx] del tema consultado. Si no está en la lista, usa [PRIORIT
         max_tokens: maxTokens,
       });
 
-      await this.saveConsumption(conversation.botId, setting.model, 'chat', completion.usage ?? null);
+      const usage = completion.usage ?? null;
+      await this.saveConsumption(conversation.botId, setting.model, 'chat', usage);
 
       let reply = completion.choices[0]?.message?.content?.trim();
       if (!reply) return null;
@@ -222,8 +223,12 @@ Usa el [PRIORITY:xxx] del tema consultado. Si no está en la lista, usa [PRIORIT
         reply = reply.replace(priorityMatch[0], '').trim();
       }
 
+      const tokenUsage = usage
+        ? { promptTokens: usage.prompt_tokens ?? 0, completionTokens: usage.completion_tokens ?? 0 }
+        : undefined;
+
       this.logger.debug(`AI reply: ${reply?.substring(0, 100)}${triggerFlow ? ` | flow: ${triggerFlow}` : ''}${priority ? ` | priority: ${priority}` : ''}`);
-      return { reply, triggerFlow, priority };
+      return { reply, triggerFlow, priority, tokenUsage };
     } catch (err) {
       this.logger.error('OpenAI chatWithFlowContext error', err?.message);
       return null;

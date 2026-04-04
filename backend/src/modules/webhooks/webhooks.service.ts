@@ -9,6 +9,8 @@ export interface NormalizedMessage {
   botId: number;
   contactPhone: string;
   contactName?: string;
+  /** Meta username — Meta is transitioning from phone-based to username-based identification */
+  username?: string;
   direction: MessageDirection;
   type: MessageType;
   content?: string;
@@ -63,6 +65,8 @@ export class WebhooksService {
           msg.from,
           value.contacts?.[0]?.profile?.name,
           msg.id,
+          // Meta is introducing username-based identification — capture it when present
+          value.contacts?.[0]?.username,
         );
         await this.messagesService.processIncoming({ ...normalized, provider: 'meta' });
       }
@@ -77,9 +81,11 @@ export class WebhooksService {
     contactPhone: string,
     contactName: string,
     externalId: string,
+    username?: string,
   ): NormalizedMessage {
     const base: NormalizedMessage = {
       botId, contactPhone, contactName,
+      username: username ?? undefined,
       direction: MessageDirection.INBOUND,
       type: MessageType.TEXT,
       externalId,

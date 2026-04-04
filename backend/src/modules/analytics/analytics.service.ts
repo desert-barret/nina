@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { CompanyUser, CompanyRole } from '../companies/entities/company-user.entity';
 import { BotPermission } from '../companies/entities/bot-permission.entity';
 import { AiConsumption } from '../ai/entities/ai-consumption.entity';
+import { ClientsService } from '../clients/clients.service';
 
 @Injectable()
 export class AnalyticsService {
@@ -14,7 +15,14 @@ export class AnalyticsService {
     private botPermsRepo: Repository<BotPermission>,
     @InjectRepository(AiConsumption)
     private consumptionRepo: Repository<AiConsumption>,
+    private clientsService: ClientsService,
   ) {}
+
+  // ─── CLIENT STATS ─────────────────────────────────────────────────────────
+
+  async getClientStats(companyId: number, allowedBotIds?: number[] | null) {
+    return this.clientsService.getClientStats(companyId, allowedBotIds);
+  }
 
   // ─── ACCESS CONTROL ───────────────────────────────────────────────────────
 

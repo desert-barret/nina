@@ -157,6 +157,29 @@ export const analyticsApi = {
     api.get(`/analytics/${companyId}/ai-consumption/bots`, { params }),
   getAiConsumptionByModel: (companyId: number, params?: { dateFrom?: string; dateTo?: string }) =>
     api.get(`/analytics/${companyId}/ai-consumption/models`, { params }),
+  getClientStats: (companyId: number) =>
+    api.get(`/analytics/${companyId}/clients`),
+}
+
+// ─── Clients ─────────────────────────────────────────────────────────────────
+export const clientsApi = {
+  getAll: (companyId: number, params?: { botId?: number; tagId?: number; search?: string; page?: number; limit?: number }) =>
+    api.get('/clients', { params: { companyId, ...params } }),
+  getOne: (id: number) => api.get(`/clients/${id}`),
+  getConversations: (id: number, params?: { page?: number; limit?: number }) =>
+    api.get(`/clients/${id}/conversations`, { params }),
+  assignTag: (clientId: number, tagId: number) =>
+    api.post(`/clients/${clientId}/tags/${tagId}`),
+  removeTag: (clientId: number, tagId: number) =>
+    api.delete(`/clients/${clientId}/tags/${tagId}`),
+  getTags: (companyId: number) =>
+    api.get('/client-tags', { params: { companyId } }),
+  createTag: (data: { companyId: number; name: string; color?: string }) =>
+    api.post('/client-tags', data),
+  updateTag: (id: number, data: { companyId: number; name?: string; color?: string }) =>
+    api.patch(`/client-tags/${id}`, data),
+  deleteTag: (id: number, companyId: number) =>
+    api.delete(`/client-tags/${id}`, { params: { companyId } }),
 }
 
 // ─── Categories ───────────────────────────────────────────────────────────────

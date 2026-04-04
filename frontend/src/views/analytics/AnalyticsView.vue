@@ -555,6 +555,149 @@
         </div>
       </div>
 
+      <!-- ═══ SECTION: CLIENTES ════════════════════════════════════════ -->
+      <div v-if="clientStats" class="sec-label">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+        Clientes
+      </div>
+
+      <template v-if="clientStats">
+        <!-- KPI total clientes -->
+        <div class="kpi-strip">
+          <div class="kpi-card" style="--accent:#10b981">
+            <div class="kpi-header">
+              <span class="kpi-label">Total clientes</span>
+              <div class="kpi-icon-wrap" style="background:rgba(16,185,129,0.1)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                  <circle cx="9" cy="7" r="4"/>
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+              </div>
+            </div>
+            <div class="kpi-value">{{ n(clientStats.total) }}</div>
+            <div class="kpi-meta">
+              <router-link to="/clients" class="kpi-link">Ver todos →</router-link>
+            </div>
+          </div>
+          <div v-for="b in (clientStats.byBot || []).slice(0, 3)" :key="b.botId" class="kpi-card" style="--accent:#3b82f6">
+            <div class="kpi-header">
+              <span class="kpi-label">{{ b.botName }}</span>
+              <div class="kpi-icon-wrap" style="background:rgba(59,130,246,0.1)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2">
+                  <rect x="3" y="11" width="18" height="10" rx="2"/>
+                  <circle cx="12" cy="5" r="2"/>
+                  <path d="M12 7v4"/>
+                </svg>
+              </div>
+            </div>
+            <div class="kpi-value">{{ n(b.totalClients) }}</div>
+            <div class="kpi-meta"><span class="kpi-total">clientes en este bot</span></div>
+          </div>
+        </div>
+
+        <!-- Top por mensajes + top por tokens -->
+        <div class="charts-row" v-if="clientStats.topByMessages?.length || clientStats.topByTokens?.length">
+
+          <div class="panel" v-if="clientStats.topByMessages?.length">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Top clientes por mensajes</h3>
+                <p class="panel-sub">Contactos más activos</p>
+              </div>
+            </div>
+            <div class="tbl-wrap">
+              <table class="stbl">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Contacto</th>
+                    <th>Origen</th>
+                    <th>Bot</th>
+                    <th>↑ Enviados</th>
+                    <th>↓ Recibidos</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(c, i) in clientStats.topByMessages" :key="c.id">
+                    <td class="rank-num">{{ i + 1 }}</td>
+                    <td>
+                      <div class="tbl-name-cell">
+                        <div class="client-mini-avatar" :style="{ background: clientAvatarColor(c.externalId) }">
+                          {{ (c.name || c.externalId || '?').charAt(0).toUpperCase() }}
+                        </div>
+                        <div>
+                          <strong>{{ c.name || c.externalId }}</strong>
+                          <div v-if="c.name" class="tbl-sub">{{ c.externalId }}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td><span :class="['stbl-badge', c.source === 'meta' ? 'sb-blue' : 'sb-green']">{{ c.source?.toUpperCase() }}</span></td>
+                    <td>{{ c.botName }}</td>
+                    <td>{{ n(c.totalMessagesSent) }}</td>
+                    <td>{{ n(c.totalMessagesReceived) }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel" v-if="clientStats.topByTokens?.length">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Top clientes por tokens IA</h3>
+                <p class="panel-sub">Mayor consumo de inteligencia artificial</p>
+              </div>
+            </div>
+            <div class="tbl-wrap">
+              <table class="stbl">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Contacto</th>
+                    <th>Bot</th>
+                    <th>Tokens</th>
+                    <th>% del total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(c, i) in clientStats.topByTokens" :key="c.id">
+                    <td class="rank-num">{{ i + 1 }}</td>
+                    <td>
+                      <div class="tbl-name-cell">
+                        <div class="client-mini-avatar" :style="{ background: clientAvatarColor(c.externalId) }">
+                          {{ (c.name || c.externalId || '?').charAt(0).toUpperCase() }}
+                        </div>
+                        <strong>{{ c.name || c.externalId }}</strong>
+                      </div>
+                    </td>
+                    <td>{{ c.botName }}</td>
+                    <td><strong>{{ fmtTokens(c.totalTokens) }}</strong></td>
+                    <td>
+                      <div class="tbl-pct-wrap">
+                        <div class="tbl-pct-bar">
+                          <div class="tbl-pct-fill" style="background:#8b5cf6"
+                            :style="{ width: (clientStats.topByTokens[0]?.totalTokens > 0 ? Math.round(c.totalTokens / clientStats.topByTokens[0].totalTokens * 100) : 0) + '%' }">
+                          </div>
+                        </div>
+                        <span>{{ clientStats.topByTokens[0]?.totalTokens > 0 ? Math.round(c.totalTokens / clientStats.topByTokens[0].totalTokens * 100) : 0 }}%</span>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </template>
+
       <!-- Consumo por bot -->
       <div v-if="aiBotStats.length" class="panel">
         <div class="panel-header">
@@ -649,6 +792,7 @@ const lastUpdated  = ref('')
 
 const aiConsumptionBots   = ref<any>(null)
 const aiConsumptionModels = ref<any[]>([])
+const clientStats         = ref<any>(null)
 
 // ─── Shortcuts ───────────────────────────────────────────────────────────────
 const msgs  = computed(() => dashboard.value?.messages      || {})
@@ -721,6 +865,13 @@ function fmtTokens(tokens: number | undefined): string {
   if (tokens >= 1_000) return `${(tokens / 1_000).toFixed(1)}K`
   return String(tokens)
 }
+const CLIENT_AVATAR_COLORS = ['#10b981','#3b82f6','#8b5cf6','#f59e0b','#06b6d4','#ec4899','#ef4444']
+function clientAvatarColor(seed: string): string {
+  let h = 0
+  for (let i = 0; i < (seed?.length ?? 0); i++) h = (h * 31 + seed.charCodeAt(i)) & 0xffff
+  return CLIENT_AVATAR_COLORS[h % CLIENT_AVATAR_COLORS.length]
+}
+
 function costPerKBadge(m: any): string {
   if (!m.totalTokens) return 'sb-gray'
   const cPer1K = (m.totalCostUsd / m.totalTokens) * 1000
@@ -773,13 +924,14 @@ async function loadAll() {
     ? { dateFrom: dateFrom.value || undefined, dateTo: dateTo.value || undefined }
     : undefined
   try {
-    const [dash, bots, agts, mTrend, aiBot, aiModel] = await Promise.allSettled([
+    const [dash, bots, agts, mTrend, aiBot, aiModel, clients] = await Promise.allSettled([
       analyticsApi.getDashboard(appId.value, params) as any,
       analyticsApi.getBotStats(appId.value, params) as any,
       analyticsApi.getAgents(appId.value, params) as any,
       analyticsApi.getMessageTrend(appId.value, params) as any,
       analyticsApi.getAiConsumptionByBot(appId.value, params) as any,
       analyticsApi.getAiConsumptionByModel(appId.value, params) as any,
+      analyticsApi.getClientStats(appId.value) as any,
     ])
     if (dash.status === 'rejected') {
       const err = (dash as any).reason
@@ -791,6 +943,7 @@ async function loadAll() {
     if (mTrend.status === 'fulfilled') msgTrend.value            = Array.isArray((mTrend as any).value) ? (mTrend as any).value : []
     if (aiBot.status === 'fulfilled')  aiConsumptionBots.value   = (aiBot as any).value ?? null
     if (aiModel.status === 'fulfilled') aiConsumptionModels.value = Array.isArray((aiModel as any).value) ? (aiModel as any).value : []
+    if (clients.status === 'fulfilled') clientStats.value        = (clients as any).value ?? null
     lastUpdated.value = dayjs().format('HH:mm:ss')
   } catch (e: any) {
     if (e?.response?.status === 403 || e?.statusCode === 403) accessDenied.value = true
@@ -1135,4 +1288,22 @@ async function loadAll() {
   height: 100%; border-radius: 5px;
   background: var(--text-light); transition: width 0.7s cubic-bezier(0.4,0,0.2,1);
 }
+
+/* ── Clients section ──────────────────────────────────────────────────────── */
+.client-mini-avatar {
+  width: 28px; height: 28px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700;
+  color: white; flex-shrink: 0;
+}
+.tbl-sub { font-size: 11px; color: var(--text-muted); font-family: monospace; margin-top: 1px; }
+.rank-num { font-size: 13px; font-weight: 700; color: var(--text-muted); width: 32px; text-align: center; }
+.kpi-link {
+  font-size: 11px; font-weight: 600;
+  color: var(--primary);
+  text-decoration: none;
+  transition: opacity 0.15s;
+}
+.kpi-link:hover { opacity: 0.75; }
 </style>

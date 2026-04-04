@@ -80,4 +80,14 @@ export class AnalyticsController {
     const allowedBotIds = await this.analyticsService.getAllowedBotIds(req.user, companyId);
     return this.analyticsService.getAiConsumptionByModel(companyId, dateFrom, dateTo, allowedBotIds);
   }
+
+  @Get(':companyId/clients')
+  async getClientStats(
+    @Param('companyId', ParseIntPipe) companyId: number,
+    @Request() req: any,
+  ) {
+    await this.analyticsService.assertAccess(req.user, companyId);
+    const allowedBotIds = await this.analyticsService.getAllowedBotIds(req.user, companyId);
+    return this.analyticsService.getClientStats(companyId, allowedBotIds);
+  }
 }

@@ -8,6 +8,7 @@ import { AiService } from '../ai/ai.service';
 import { MediaService } from '../media/media.service';
 import { IntegrationsService } from '../integrations/integrations.service';
 import { KnowledgeBaseService } from '../knowledge-base/knowledge-base.service';
+import { ClientsService } from '../clients/clients.service';
 import { Conversation, ConversationMode } from '../conversations/entities/conversation.entity';
 import { NormalizedMessage } from '../webhooks/webhooks.service';
 
@@ -23,6 +24,7 @@ export class MessagesService {
     private mediaService: MediaService,
     private integrationsService: IntegrationsService,
     private knowledgeBaseService: KnowledgeBaseService,
+    private clientsService: ClientsService,
   ) {}
 
   /**
@@ -31,10 +33,11 @@ export class MessagesService {
    *
    * Decision flow:
    *  1. Find or create conversation
-   *  2. If audio → transcribe
-   *  3. If active flow → run flow engine
-   *  4. If no flow match → use AI
-   *  5. Send reply
+   *  2. Find or create client, link to conversation
+   *  3. If audio → transcribe
+   *  4. If active flow → run flow engine
+   *  5. If no flow match → use AI
+   *  6. Send reply
    */
   async processIncoming(normalized: NormalizedMessage): Promise<void> {
     const conversation = await this.conversationsService.findOrCreate(
@@ -42,6 +45,25 @@ export class MessagesService {
       normalized.contactPhone,
       normalized.contactName,
     );
+
+    // ── Find or create the client record and link it to this conversation ────
+    let clientId: number | null = conversation.clientId ?? null;
+    try {
+      const client = await this.clientsService.findOrCreate({
+        botId: normalized.botId,
+        externalId: normalized.contactPhone,
+        source: normalized.provider,
+        name: normalized.contactName,
+        username: normalized.username,
+      });
+      clientId = client.id;
+      if (!conversation.clientId) {
+        await this.clientsService.setConversationClient(conversation.id, client.id);
+        conversation.clientId = client.id;
+      }
+    } catch (err) {
+      this.logger.warn(`Client findOrCreate failed for conv ${conversation.id}: ${err?.message}`);
+    }
 
     // Persist inbound message (mediaUrl may be a provider media ID initially)
     const inboundMsg = await this.saveMessage({
@@ -56,6 +78,13 @@ export class MessagesService {
       externalId: normalized.externalId,
       rawPayload: normalized.rawPayload,
     });
+
+    // Increment inbound message counters (fire-and-forget — non-blocking)
+    if (clientId) {
+      this.clientsService
+        .incrementInbound(clientId, conversation.id)
+        .catch((err) => this.logger.warn(`incrementInbound failed: ${err?.message}`));
+    }
 
     // Background: upload inbound media to Firebase Storage (no disk, fire-and-forget).
     // Skip only if it is already a Firebase/GCS URL — provider direct URLs must still be uploaded.
@@ -112,6 +141,11 @@ export class MessagesService {
       await this.conversationsService.clearFlowState(conversation.id);
       const farewellMsg = '¡Con gusto! Si necesitas ayuda en el futuro, aquí estaremos. ¡Hasta pronto! 👋😊';
       await this.saveMessage({ conversation, direction: MessageDirection.OUTBOUND, type: MessageType.TEXT, content: farewellMsg, source: MessageSource.AI });
+      if (clientId) {
+        this.clientsService
+          .incrementOutbound(clientId, conversation.id)
+          .catch((err) => this.logger.warn(`incrementOutbound failed: ${err?.message}`));
+      }
       await this.integrationsService.sendMessage(conversation.botId, conversation.contactPhone, farewellMsg, normalized.provider);
       await this.conversationsService.closeConversation(conversation.id);
       return;
@@ -123,12 +157,17 @@ export class MessagesService {
       await this.conversationsService.setHumanRequestedLabel(conversation.id);
       const humanMsg = '¡Entendido! Un agente humano se pondrá en contacto contigo en breve. Por favor espera un momento. 🙏';
       await this.saveMessage({ conversation, direction: MessageDirection.OUTBOUND, type: MessageType.TEXT, content: humanMsg, source: MessageSource.AI });
+      if (clientId) {
+        this.clientsService
+          .incrementOutbound(clientId, conversation.id)
+          .catch((err) => this.logger.warn(`incrementOutbound failed: ${err?.message}`));
+      }
       await this.integrationsService.sendMessage(conversation.botId, conversation.contactPhone, humanMsg, normalized.provider);
       return;
     }
 
-    // Step 3: Run decision engine
-    let reply = await this.decideReply(conversation, textContent);
+    // Step 4: Run decision engine
+    let reply = await this.decideReply(conversation, textContent, clientId);
 
     // Fallback: if AI/flows return nothing, send a generic response so the user isn't ignored
     if (!reply) {
@@ -140,7 +179,7 @@ export class MessagesService {
       };
     }
 
-    // Step 3: Persist outbound message
+    // Step 5: Persist outbound message
     await this.saveMessage({
       conversation,
       direction: MessageDirection.OUTBOUND,
@@ -149,7 +188,13 @@ export class MessagesService {
       source: reply.source,
     });
 
-    // Step 4: Send via integration (prefer same provider that delivered the message)
+    if (clientId) {
+      this.clientsService
+        .incrementOutbound(clientId, conversation.id)
+        .catch((err) => this.logger.warn(`incrementOutbound failed: ${err?.message}`));
+    }
+
+    // Step 6: Send via integration (prefer same provider that delivered the message)
     // If the reply has interactive buttons, use sendInteractiveButtons instead
     const wamid = reply.buttons?.length
       ? await this.integrationsService.sendInteractiveButtons(
@@ -192,6 +237,7 @@ export class MessagesService {
   private async decideReply(
     conversation: Conversation,
     text: string,
+    clientId: number | null,
   ): Promise<{ text: string; buttons?: FlowButton[]; source: MessageSource } | null> {
     // ── Case 1: Active flow in progress ─────────────────────────────────────
     if (conversation.currentFlowId && conversation.currentFlowNodeId) {
@@ -225,6 +271,18 @@ export class MessagesService {
     );
 
     if (aiResult?.reply) {
+      // Track AI token consumption for this conversation + client (fire-and-forget)
+      if (clientId && aiResult.tokenUsage) {
+        this.clientsService
+          .incrementTokens(
+            clientId,
+            conversation.id,
+            aiResult.tokenUsage.promptTokens,
+            aiResult.tokenUsage.completionTokens,
+          )
+          .catch((err) => this.logger.warn(`incrementTokens failed: ${err?.message}`));
+      }
+
       if (aiResult.triggerFlow) {
         // AI wants to trigger an interactive flow
         const flow = await this.flowEngine.matchTriggerByKeyword(
@@ -300,10 +358,6 @@ export class MessagesService {
     return this.messagesRepo.save(msg);
   }
 
-  /**
-   * Detect farewell messages that signal the user is done with the conversation.
-   * Examples: "gracias", "ok gracias", "hasta luego", "bye", "chao", etc.
-   */
   /**
    * Download the inbound media from the provider (in-memory) and upload to Firebase Storage.
    * Runs in the background — does not block webhook processing.

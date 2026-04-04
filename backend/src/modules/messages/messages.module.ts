@@ -9,6 +9,7 @@ import { AiModule } from '../ai/ai.module';
 import { MediaModule } from '../media/media.module';
 import { IntegrationsModule } from '../integrations/integrations.module';
 import { KnowledgeBaseModule } from '../knowledge-base/knowledge-base.module';
+import { ClientsModule } from '../clients/clients.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { KnowledgeBaseModule } from '../knowledge-base/knowledge-base.module';
     MediaModule,
     IntegrationsModule,
     KnowledgeBaseModule,
+    ClientsModule,
   ],
   controllers: [MessagesController],
   providers: [MessagesService],
