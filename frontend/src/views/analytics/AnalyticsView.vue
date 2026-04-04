@@ -567,9 +567,10 @@
       </div>
 
       <template v-if="clientStats">
-        <!-- KPI total clientes -->
-        <div class="kpi-strip">
-          <div class="kpi-card" style="--accent:#10b981">
+        <!-- Row: Total KPI + Top por mensajes -->
+        <div class="client-top-row">
+          <!-- KPI total clientes -->
+          <div class="kpi-card" style="--accent:#10b981; flex-shrink:0; width:220px">
             <div class="kpi-header">
               <span class="kpi-label">Total clientes</span>
               <div class="kpi-icon-wrap" style="background:rgba(16,185,129,0.1)">
@@ -586,26 +587,9 @@
               <router-link to="/clients" class="kpi-link">Ver todos →</router-link>
             </div>
           </div>
-          <div v-for="b in (clientStats.byBot || []).slice(0, 3)" :key="b.botId" class="kpi-card" style="--accent:#3b82f6">
-            <div class="kpi-header">
-              <span class="kpi-label">{{ b.botName }}</span>
-              <div class="kpi-icon-wrap" style="background:rgba(59,130,246,0.1)">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2">
-                  <rect x="3" y="11" width="18" height="10" rx="2"/>
-                  <circle cx="12" cy="5" r="2"/>
-                  <path d="M12 7v4"/>
-                </svg>
-              </div>
-            </div>
-            <div class="kpi-value">{{ n(b.totalClients) }}</div>
-            <div class="kpi-meta"><span class="kpi-total">clientes en este bot</span></div>
-          </div>
-        </div>
 
-        <!-- Top por mensajes + top por tokens -->
-        <div class="charts-row" v-if="clientStats.topByMessages?.length || clientStats.topByTokens?.length">
-
-          <div class="panel" v-if="clientStats.topByMessages?.length">
+          <!-- Top por mensajes -->
+          <div class="panel" v-if="clientStats.topByMessages?.length" style="flex:1; min-width:0; margin-bottom:0">
             <div class="panel-header">
               <div>
                 <h3 class="panel-title">Top clientes por mensajes</h3>
@@ -647,63 +631,88 @@
               </table>
             </div>
           </div>
+        </div>
 
-          <div class="panel" v-if="clientStats.topByTokens?.length">
-            <div class="panel-header">
-              <div>
-                <h3 class="panel-title">Top clientes por consumo IA</h3>
-                <p class="panel-sub">Mayor costo de inteligencia artificial (estimado gpt-4o-mini)</p>
-              </div>
-            </div>
-            <div class="tbl-wrap">
-              <table class="stbl">
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Contacto</th>
-                    <th>Bot</th>
-                    <th>Tokens prompt</th>
-                    <th>Tokens respuesta</th>
-                    <th>Total tokens</th>
-                    <th>Costo USD</th>
-                    <th>% del top</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="(c, i) in clientStats.topByTokens" :key="c.id">
-                    <td class="rank-num">{{ i + 1 }}</td>
-                    <td>
-                      <div class="tbl-name-cell">
-                        <div class="client-mini-avatar" :style="{ background: clientAvatarColor(c.externalId) }">
-                          {{ (c.name || c.externalId || '?').charAt(0).toUpperCase() }}
-                        </div>
-                        <div>
-                          <strong>{{ c.name || c.externalId }}</strong>
-                          <div v-if="c.name" class="tbl-sub">{{ c.externalId }}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td><span class="stbl-badge sb-blue">{{ c.botName }}</span></td>
-                    <td>{{ fmtTokens(c.totalTokensPrompt) }}</td>
-                    <td>{{ fmtTokens(c.totalTokensCompletion) }}</td>
-                    <td><strong>{{ fmtTokens(c.totalTokens) }}</strong></td>
-                    <td><strong style="color:#8b5cf6">{{ fmtCost(clientCost(c)) }}</strong></td>
-                    <td>
-                      <div class="tbl-pct-wrap">
-                        <div class="tbl-pct-bar">
-                          <div class="tbl-pct-fill" style="background:#8b5cf6"
-                            :style="{ width: (clientStats.topByTokens[0]?.totalTokens > 0 ? Math.round(c.totalTokens / clientStats.topByTokens[0].totalTokens * 100) : 0) + '%' }">
-                          </div>
-                        </div>
-                        <span>{{ clientStats.topByTokens[0]?.totalTokens > 0 ? Math.round(c.totalTokens / clientStats.topByTokens[0].totalTokens * 100) : 0 }}%</span>
-                      </div>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+        <!-- Top por consumo IA — full width -->
+        <div class="panel" v-if="clientStats.topByTokens?.length">
+          <div class="panel-header">
+            <div>
+              <h3 class="panel-title">Top clientes por consumo IA</h3>
+              <p class="panel-sub">Mayor costo de inteligencia artificial (estimado gpt-4o-mini)</p>
             </div>
           </div>
+          <div class="tbl-wrap">
+            <table class="stbl">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Contacto</th>
+                  <th>Bot</th>
+                  <th>Tokens prompt</th>
+                  <th>Tokens respuesta</th>
+                  <th>Total tokens</th>
+                  <th>Costo USD</th>
+                  <th>% del top</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(c, i) in clientStats.topByTokens" :key="c.id">
+                  <td class="rank-num">{{ i + 1 }}</td>
+                  <td>
+                    <div class="tbl-name-cell">
+                      <div class="client-mini-avatar" :style="{ background: clientAvatarColor(c.externalId) }">
+                        {{ (c.name || c.externalId || '?').charAt(0).toUpperCase() }}
+                      </div>
+                      <div>
+                        <strong>{{ c.name || c.externalId }}</strong>
+                        <div v-if="c.name" class="tbl-sub">{{ c.externalId }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td><span class="stbl-badge sb-blue">{{ c.botName }}</span></td>
+                  <td>{{ fmtTokens(c.totalTokensPrompt) }}</td>
+                  <td>{{ fmtTokens(c.totalTokensCompletion) }}</td>
+                  <td><strong>{{ fmtTokens(c.totalTokens) }}</strong></td>
+                  <td><strong style="color:#8b5cf6">{{ fmtCost(clientCost(c)) }}</strong></td>
+                  <td>
+                    <div class="tbl-pct-wrap">
+                      <div class="tbl-pct-bar">
+                        <div class="tbl-pct-fill" style="background:#8b5cf6"
+                          :style="{ width: (clientStats.topByTokens[0]?.totalTokens > 0 ? Math.round(c.totalTokens / clientStats.topByTokens[0].totalTokens * 100) : 0) + '%' }">
+                        </div>
+                      </div>
+                      <span>{{ clientStats.topByTokens[0]?.totalTokens > 0 ? Math.round(c.totalTokens / clientStats.topByTokens[0].totalTokens * 100) : 0 }}%</span>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
 
+        <!-- Clientes por bot -->
+        <div v-if="(clientStats.byBot || []).length" class="panel">
+          <div class="panel-header">
+            <div>
+              <h3 class="panel-title">Clientes por bot</h3>
+              <p class="panel-sub">Distribución de contactos únicos por bot</p>
+            </div>
+            <span class="panel-badge">{{ (clientStats.byBot || []).length }} bots</span>
+          </div>
+          <div class="hbar-list">
+            <div v-for="b in [...(clientStats.byBot || [])].sort((a: any, b: any) => b.totalClients - a.totalClients)" :key="b.botId" class="hbar-row">
+              <div class="hbar-label">
+                <span class="hbar-dot hbar-dot-on"></span>
+                <span class="hbar-name">{{ b.botName }}</span>
+              </div>
+              <div class="hbar-track">
+                <div class="hbar-fill hbar-fill-total"
+                  :style="{ width: (clientStats.byBot[0]?.totalClients > 0 ? Math.round(b.totalClients / Math.max(...(clientStats.byBot || []).map((x: any) => x.totalClients)) * 100) : 0)+'%' }">
+                </div>
+              </div>
+              <span class="hbar-val">{{ n(b.totalClients) }} clientes</span>
+            </div>
+          </div>
         </div>
       </template>
 
@@ -1127,6 +1136,9 @@ async function loadAll() {
 /* ═══ Charts ═════════════════════════════════════════════════════════════════ */
 .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 @media (max-width: 900px) { .charts-row { grid-template-columns: 1fr; } }
+.client-top-row { display: flex; gap: 18px; align-items: stretch; margin-bottom: 18px; }
+.client-top-row .kpi-card { display: flex; flex-direction: column; justify-content: center; }
+@media (max-width: 900px) { .client-top-row { flex-direction: column; } .client-top-row .kpi-card { width: 100% !important; } }
 
 .chart-wrap { display: flex; flex-direction: column; gap: 6px; }
 .line-svg { width: 100%; height: 100px; overflow: visible; }
