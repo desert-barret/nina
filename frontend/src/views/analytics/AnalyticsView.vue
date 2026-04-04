@@ -651,8 +651,8 @@
           <div class="panel" v-if="clientStats.topByTokens?.length">
             <div class="panel-header">
               <div>
-                <h3 class="panel-title">Top clientes por tokens IA</h3>
-                <p class="panel-sub">Mayor consumo de inteligencia artificial</p>
+                <h3 class="panel-title">Top clientes por consumo IA</h3>
+                <p class="panel-sub">Mayor costo de inteligencia artificial (estimado gpt-4o-mini)</p>
               </div>
             </div>
             <div class="tbl-wrap">
@@ -662,8 +662,11 @@
                     <th>#</th>
                     <th>Contacto</th>
                     <th>Bot</th>
-                    <th>Tokens</th>
-                    <th>% del total</th>
+                    <th>Tokens prompt</th>
+                    <th>Tokens respuesta</th>
+                    <th>Total tokens</th>
+                    <th>Costo USD</th>
+                    <th>% del top</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -674,11 +677,17 @@
                         <div class="client-mini-avatar" :style="{ background: clientAvatarColor(c.externalId) }">
                           {{ (c.name || c.externalId || '?').charAt(0).toUpperCase() }}
                         </div>
-                        <strong>{{ c.name || c.externalId }}</strong>
+                        <div>
+                          <strong>{{ c.name || c.externalId }}</strong>
+                          <div v-if="c.name" class="tbl-sub">{{ c.externalId }}</div>
+                        </div>
                       </div>
                     </td>
-                    <td>{{ c.botName }}</td>
+                    <td><span class="stbl-badge sb-blue">{{ c.botName }}</span></td>
+                    <td>{{ fmtTokens(c.totalTokensPrompt) }}</td>
+                    <td>{{ fmtTokens(c.totalTokensCompletion) }}</td>
                     <td><strong>{{ fmtTokens(c.totalTokens) }}</strong></td>
+                    <td><strong style="color:#8b5cf6">{{ fmtCost(clientCost(c)) }}</strong></td>
                     <td>
                       <div class="tbl-pct-wrap">
                         <div class="tbl-pct-bar">
@@ -870,6 +879,9 @@ function clientAvatarColor(seed: string): string {
   let h = 0
   for (let i = 0; i < (seed?.length ?? 0); i++) h = (h * 31 + seed.charCodeAt(i)) & 0xffff
   return CLIENT_AVATAR_COLORS[h % CLIENT_AVATAR_COLORS.length]
+}
+function clientCost(c: any): number {
+  return ((c.totalTokensPrompt ?? 0) / 1_000_000) * 0.15 + ((c.totalTokensCompletion ?? 0) / 1_000_000) * 0.60
 }
 
 function costPerKBadge(m: any): string {

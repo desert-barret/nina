@@ -80,25 +80,27 @@
         </div>
         <div class="kpi-card" style="--accent:#8b5cf6">
           <div class="kpi-header">
-            <span class="kpi-label">{{ t('clients.detail.statsPrompt') }}</span>
+            <span class="kpi-label">{{ t('clients.detail.statsTokens') }}</span>
             <div class="kpi-icon" style="background:rgba(139,92,246,0.1)">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2">
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
               </svg>
             </div>
           </div>
-          <div class="kpi-value">{{ n(client.totalTokensPrompt) }}</div>
+          <div class="kpi-value">{{ fmtTokens(client.totalTokensPrompt + client.totalTokensCompletion) }}</div>
+          <div class="kpi-sub">{{ fmtTokens(client.totalTokensPrompt) }} prompt · {{ fmtTokens(client.totalTokensCompletion) }} resp.</div>
         </div>
         <div class="kpi-card" style="--accent:#f59e0b">
           <div class="kpi-header">
-            <span class="kpi-label">{{ t('clients.detail.statsCompletion') }}</span>
+            <span class="kpi-label">{{ t('clients.detail.statsCostAi') }}</span>
             <div class="kpi-icon" style="background:rgba(245,158,11,0.1)">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2">
-                <rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/>
+                <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
               </svg>
             </div>
           </div>
-          <div class="kpi-value">{{ n(client.totalTokensCompletion) }}</div>
+          <div class="kpi-value kpi-value-cost">{{ fmtCost(calcCost(client.totalTokensPrompt, client.totalTokensCompletion)) }}</div>
+          <div class="kpi-sub">{{ client.bot?.name || '—' }}</div>
         </div>
       </div>
 
@@ -151,6 +153,7 @@
               <th>{{ t('clients.detail.convStatus') }}</th>
               <th class="col-num">{{ t('clients.detail.convMessages') }}</th>
               <th class="col-num">{{ t('clients.detail.convTokens') }}</th>
+              <th class="col-num">{{ t('clients.detail.convCost') }}</th>
               <th class="col-act"></th>
             </tr>
           </thead>
@@ -169,7 +172,10 @@
                 </div>
               </td>
               <td class="col-num token-val">
-                {{ n((conv.totalTokensPrompt ?? 0) + (conv.totalTokensCompletion ?? 0)) }}
+                {{ fmtTokens((conv.totalTokensPrompt ?? 0) + (conv.totalTokensCompletion ?? 0)) }}
+              </td>
+              <td class="col-num cost-val">
+                {{ fmtCost(calcCost(conv.totalTokensPrompt ?? 0, conv.totalTokensCompletion ?? 0)) }}
               </td>
               <td class="col-act">
                 <button class="view-btn" @click="$router.push(`/conversations/${conv.botId}`)">
@@ -231,6 +237,22 @@ const availableTags = computed(() =>
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function n(v: number | null | undefined) { return (v ?? 0).toLocaleString() }
+
+function calcCost(prompt: number, completion: number): number {
+  return (prompt / 1_000_000) * 0.15 + (completion / 1_000_000) * 0.60
+}
+
+function fmtCost(usd: number): string {
+  if (!usd) return '$0.0000'
+  return `$${usd.toFixed(4)}`
+}
+
+function fmtTokens(tokens: number): string {
+  if (!tokens) return '0'
+  if (tokens >= 1_000_000) return `${(tokens / 1_000_000).toFixed(1)}M`
+  if (tokens >= 1_000) return `${(tokens / 1_000).toFixed(1)}K`
+  return String(tokens)
+}
 
 function contactInitial(c: any) {
   return (c.name || c.externalId || '?').charAt(0).toUpperCase()
@@ -368,6 +390,9 @@ onMounted(async () => {
   grid-template-columns: repeat(4, 1fr);
   gap: 16px;
 }
+@media (max-width: 900px) {
+  .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+}
 
 .kpi-card {
   background: var(--bg-card);
@@ -404,6 +429,8 @@ onMounted(async () => {
   flex-shrink: 0;
 }
 .kpi-value { font-size: 28px; font-weight: 800; color: var(--text); letter-spacing: -0.5px; font-family: monospace; }
+.kpi-value-cost { color: #8b5cf6; }
+.kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
 
 /* ── Section Card ────────────────────────────────────────────── */
 .section-card {
@@ -495,6 +522,7 @@ onMounted(async () => {
 .msg-up { font-size: 11px; font-weight: 600; color: var(--success); font-family: monospace; }
 .msg-down { font-size: 11px; font-weight: 600; color: var(--info); font-family: monospace; }
 .token-val { font-family: monospace; font-size: 13px; color: var(--text-muted); }
+.cost-val { font-family: monospace; font-size: 13px; font-weight: 700; color: #8b5cf6; }
 
 .view-btn {
   padding: 5px 10px; font-size: 12px; font-weight: 500;

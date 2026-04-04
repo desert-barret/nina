@@ -89,7 +89,7 @@
                 <th>{{ t('clients.colSource') }}</th>
                 <th>{{ t('clients.colBot') }}</th>
                 <th class="col-num">{{ t('clients.colMessages') }}</th>
-                <th class="col-num">{{ t('clients.colTokens') }}</th>
+                <th class="col-num">{{ t('clients.colAiCost') }}</th>
                 <th>{{ t('clients.colTags') }}</th>
                 <th class="col-actions"></th>
               </tr>
@@ -121,8 +121,9 @@
                   </div>
                 </td>
                 <td class="col-num">
-                  <div class="token-stats">
-                    <span class="token-total">{{ n(client.totalTokensPrompt + client.totalTokensCompletion) }}</span>
+                  <div class="cost-stats">
+                    <span class="cost-usd">{{ fmtCost(calcCost(client.totalTokensPrompt, client.totalTokensCompletion)) }}</span>
+                    <span class="cost-tokens">{{ fmtTokens(client.totalTokensPrompt + client.totalTokensCompletion) }} tokens</span>
                   </div>
                 </td>
                 <td>
@@ -288,6 +289,22 @@ const tagError   = ref('')
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function n(v: number | null | undefined) {
   return (v ?? 0).toLocaleString()
+}
+
+function calcCost(prompt: number, completion: number): number {
+  return (prompt / 1_000_000) * 0.15 + (completion / 1_000_000) * 0.60
+}
+
+function fmtCost(usd: number): string {
+  if (!usd) return '$0.0000'
+  return `$${usd.toFixed(4)}`
+}
+
+function fmtTokens(tokens: number): string {
+  if (!tokens) return '0'
+  if (tokens >= 1_000_000) return `${(tokens / 1_000_000).toFixed(1)}M`
+  if (tokens >= 1_000) return `${(tokens / 1_000).toFixed(1)}K`
+  return String(tokens)
 }
 
 function contactInitial(c: any) {
@@ -561,8 +578,9 @@ onMounted(async () => {
 .msg-up { color: var(--success); }
 .msg-down { color: var(--info); }
 
-.token-stats { text-align: right; }
-.token-total { font-size: 13px; font-weight: 600; color: var(--text); font-family: monospace; }
+.cost-stats { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.cost-usd { font-size: 13px; font-weight: 700; color: #8b5cf6; font-family: monospace; }
+.cost-tokens { font-size: 10px; color: var(--text-muted); font-family: monospace; }
 
 /* ── Tags cell ───────────────────────────────────────────────── */
 .tags-cell { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }

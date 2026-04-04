@@ -436,6 +436,44 @@
         </div>
       </div>
 
+      <!-- ═══ TOP CLIENTES IA ══════════════════════════════════════════ -->
+      <div v-if="clientStats?.topByTokens?.length" class="panel">
+        <div class="panel-header">
+          <div>
+            <h3 class="panel-title">Top clientes por consumo IA</h3>
+            <p class="panel-sub">Clientes con mayor costo estimado en IA · {{ n(clientStats.total) }} totales</p>
+          </div>
+          <router-link to="/clients" class="panel-link">Ver todos →</router-link>
+        </div>
+        <div class="client-cost-list">
+          <div
+            v-for="(c, i) in clientStats.topByTokens.slice(0, 8)"
+            :key="c.id"
+            class="client-cost-row"
+          >
+            <div class="client-cost-rank">{{ i + 1 }}</div>
+            <div class="client-cost-avatar" :style="{ background: clientAvatarColor(c.externalId) }">
+              {{ (c.name || c.externalId || '?').charAt(0).toUpperCase() }}
+            </div>
+            <div class="client-cost-info">
+              <div class="client-cost-name">{{ c.name || c.externalId }}</div>
+              <div class="client-cost-meta">
+                <span class="client-cost-bot">{{ c.botName }}</span>
+                <span class="client-cost-tokens">{{ fmtTokens(c.totalTokens) }} tokens</span>
+              </div>
+            </div>
+            <div class="client-cost-bar-wrap">
+              <div class="client-cost-bar-track">
+                <div class="client-cost-bar-fill"
+                  :style="{ width: (clientStats.topByTokens[0]?.totalTokens > 0 ? Math.round(c.totalTokens / clientStats.topByTokens[0].totalTokens * 100) : 0) + '%' }">
+                </div>
+              </div>
+            </div>
+            <div class="client-cost-usd">{{ fmtCost(clientCost(c)) }}</div>
+          </div>
+        </div>
+      </div>
+
     </template>
   </div>
 </template>
@@ -463,6 +501,7 @@ const botStats       = ref<any[]>([])
 const agentStats     = ref<any[]>([])
 const msgTrend       = ref<any[]>([])
 const aiConsumption  = ref<any>(null)
+const clientStats    = ref<any>(null)
 
 // ─── Computed ─────────────────────────────────────────────────────────────────
 const hasData    = computed(() => !!dash.value?.messages)
@@ -537,7 +576,7 @@ function sDate(d: string): string {
   return `${dt.getDate()}/${dt.getMonth() + 1}`
 }
 function fmtCost(usd: number | undefined): string {
-  if (!usd) return '$0.000'
+  if (!usd) return '$0.0000'
   return `$${Number(usd).toFixed(4)}`
 }
 function fmtTokens(tokens: number | undefined): string {
@@ -545,6 +584,15 @@ function fmtTokens(tokens: number | undefined): string {
   if (tokens >= 1_000_000) return `${(tokens / 1_000_000).toFixed(1)}M`
   if (tokens >= 1_000) return `${(tokens / 1_000).toFixed(1)}K`
   return String(tokens)
+}
+function clientCost(c: any): number {
+  return ((c.totalTokensPrompt ?? 0) / 1_000_000) * 0.15 + ((c.totalTokensCompletion ?? 0) / 1_000_000) * 0.60
+}
+const CLIENT_AVATAR_COLORS = ['#10b981','#3b82f6','#8b5cf6','#f59e0b','#06b6d4','#ec4899','#ef4444']
+function clientAvatarColor(seed: string): string {
+  let h = 0
+  for (let i = 0; i < (seed?.length ?? 0); i++) h = (h * 31 + seed.charCodeAt(i)) & 0xffff
+  return CLIENT_AVATAR_COLORS[h % CLIENT_AVATAR_COLORS.length]
 }
 
 // ─── Data Loading ──────────────────────────────────────────────────────────────
@@ -585,11 +633,12 @@ async function loadAll() {
     const params = dateFrom.value || dateTo.value
       ? { dateFrom: dateFrom.value || undefined, dateTo: dateTo.value || undefined }
       : undefined
-    const [d, b, a, ai] = await Promise.allSettled([
+    const [d, b, a, ai, cs] = await Promise.allSettled([
       analyticsApi.getDashboard(selectedAppId.value, params),
       analyticsApi.getBotStats(selectedAppId.value, params),
       analyticsApi.getAgents(selectedAppId.value, params),
       analyticsApi.getAiConsumptionByBot(selectedAppId.value, params),
+      analyticsApi.getClientStats(selectedAppId.value),
     ])
     if (d.status === 'rejected') {
       const reason = (d as any).reason
@@ -602,6 +651,7 @@ async function loadAll() {
     if (b.status === 'fulfilled') botStats.value = (b.value as any) ?? []
     if (a.status === 'fulfilled') agentStats.value = (a.value as any) ?? []
     if (ai.status === 'fulfilled') aiConsumption.value = (ai.value as any) ?? null
+    if (cs.status === 'fulfilled') clientStats.value = (cs.value as any) ?? null
     await loadTrends()
   } finally {
     loading.value = false
@@ -1207,4 +1257,52 @@ onMounted(async () => {
 .msg-src-bar div { height: 100%; border-radius: 4px; transition: width .5s ease; }
 .msg-src-pct { font-size: 11px; font-weight: 700; color: var(--text); width: 30px; text-align: right; flex-shrink: 0; }
 .msg-src-n { font-size: 10px; color: var(--text-muted); width: 36px; text-align: right; flex-shrink: 0; }
+
+/* ═══ Panel link ═════════════════════════════════════════════════════════════ */
+.panel-link {
+  font-size: 12px; font-weight: 600; color: var(--primary);
+  text-decoration: none; white-space: nowrap;
+}
+.panel-link:hover { text-decoration: underline; }
+
+/* ═══ Top Clientes IA ════════════════════════════════════════════════════════ */
+.client-cost-list { display: flex; flex-direction: column; gap: 10px; }
+
+.client-cost-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 4px;
+  border-radius: 8px;
+  transition: background 0.12s;
+}
+.client-cost-row:hover { background: var(--bg); }
+
+.client-cost-rank {
+  width: 20px; text-align: center;
+  font-size: 11px; font-weight: 700; color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.client-cost-avatar {
+  width: 32px; height: 32px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; color: white;
+  flex-shrink: 0;
+}
+
+.client-cost-info { flex: 1; min-width: 0; }
+.client-cost-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.client-cost-meta { display: flex; gap: 8px; margin-top: 2px; }
+.client-cost-bot { font-size: 10px; color: var(--primary); font-weight: 600; }
+.client-cost-tokens { font-size: 10px; color: var(--text-muted); font-family: monospace; }
+
+.client-cost-bar-wrap { width: 100px; flex-shrink: 0; }
+.client-cost-bar-track { height: 6px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+.client-cost-bar-fill { height: 100%; background: linear-gradient(90deg, #8b5cf6, #7c3aed); border-radius: 4px; transition: width .5s ease; }
+
+.client-cost-usd {
+  font-size: 13px; font-weight: 700; color: #8b5cf6;
+  font-family: monospace; white-space: nowrap; min-width: 72px; text-align: right;
+}
 </style>
