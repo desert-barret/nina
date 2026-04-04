@@ -170,6 +170,7 @@
 import { useI18n } from '@/composables/useI18n'
 import { useTheme } from '@/composables/useTheme'
 import { useAuthStore } from '@/stores/auth'
+import { authApi } from '@/services/api'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -191,7 +192,8 @@ onMounted(() => auth.fetchMe())
 
 function closeMenu() { mobileMenuOpen.value = false }
 
-function logout() {
+async function logout() {
+  try { await authApi.revokeCurrentSession() } catch {}
   auth.logout()
   localStorage.removeItem('currentAppId')
   router.push('/login')

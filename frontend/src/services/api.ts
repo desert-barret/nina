@@ -32,6 +32,7 @@ export const authApi = {
   register: (data: any) => api.post('/auth/register', data),
   me: () => api.get('/auth/me'),
   getSessions: () => api.get('/auth/sessions'),
+  revokeCurrentSession: () => api.delete('/auth/sessions/current'),
   revokeSession: (id: string) => api.delete(`/auth/sessions/${id}`),
   revokeAllOtherSessions: () => api.delete('/auth/sessions/others'),
 }

@@ -38,6 +38,12 @@ export class AuthController {
     return this.authService.getSessions(user.id, user.sessionJti);
   }
 
+  @Delete('sessions/current')
+  @UseGuards(JwtAuthGuard)
+  revokeCurrentSession(@CurrentUser() user: any) {
+    return this.authService.revokeCurrentSession(user.id, user.sessionJti);
+  }
+
   @Delete('sessions/others')
   @UseGuards(JwtAuthGuard)
   revokeAllOthers(@CurrentUser() user: any) {

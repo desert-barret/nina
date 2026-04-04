@@ -112,6 +112,20 @@ export class AuthService {
   }
 
   /**
+   * Revoke the current session (logout).
+   */
+  async revokeCurrentSession(userId: number, jti: string): Promise<{ revoked: boolean }> {
+    await this.sessionsRepo
+      .createQueryBuilder()
+      .update(UserSession)
+      .set({ revokedAt: new Date() })
+      .where('userId = :userId', { userId })
+      .andWhere('jti = :jti', { jti })
+      .execute();
+    return { revoked: true };
+  }
+
+  /**
    * Revoke all other sessions (keep only the current one).
    */
   async revokeAllOtherSessions(userId: number, currentJti: string): Promise<{ revoked: number }> {

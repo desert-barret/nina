@@ -180,31 +180,31 @@ function formatDate(iso: string): string {
 
 .page-header  { margin-bottom: 24px; }
 .page-header h2 { font-size: 22px; font-weight: 700; margin: 0 0 4px; }
-.page-subtitle  { font-size: 13px; color: #888; margin: 0; }
+.page-subtitle  { font-size: 13px; color: var(--text-muted); margin: 0; }
 
 /* ── User card ── */
 .profile-card {
   display: flex; align-items: center; gap: 16px;
-  background: #fff; border: 1px solid #e5e7eb; border-radius: 12px;
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
   padding: 20px 24px; margin-bottom: 28px;
 }
 .avatar-large {
   width: 56px; height: 56px; border-radius: 50%;
-  background: #6366f1; color: #fff;
+  background: var(--primary); color: #fff;
   display: flex; align-items: center; justify-content: center;
   font-size: 22px; font-weight: 700; flex-shrink: 0;
 }
 .profile-info { display: flex; flex-direction: column; gap: 4px; }
 .profile-info h3 { margin: 0; font-size: 17px; font-weight: 600; }
-.email  { font-size: 13px; color: #666; }
+.email  { font-size: 13px; color: var(--text-muted); }
 .role-badge {
   display: inline-block; padding: 2px 10px; border-radius: 99px;
-  background: #ede9fe; color: #7c3aed; font-size: 11px; font-weight: 600;
+  background: var(--primary-light); color: var(--primary-dark); font-size: 11px; font-weight: 600;
   width: fit-content;
 }
 
 /* ── Sessions ── */
-.sessions-section { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; }
+.sessions-section { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 20px 24px; }
 
 .section-header {
   display: flex; align-items: center; justify-content: space-between;
@@ -214,31 +214,31 @@ function formatDate(iso: string): string {
 
 .btn-revoke-all {
   font-size: 12px; padding: 6px 14px; border-radius: 6px;
-  border: 1px solid #fee2e2; background: #fff; color: #dc2626;
+  border: 1px solid var(--danger-light); background: transparent; color: var(--danger);
   cursor: pointer; transition: background .15s;
 }
-.btn-revoke-all:hover:not(:disabled) { background: #fee2e2; }
+.btn-revoke-all:hover:not(:disabled) { background: var(--danger-light); }
 
-.sessions-loading, .sessions-empty { text-align: center; color: #888; padding: 24px 0; font-size: 14px; }
-.sessions-error { color: #dc2626; font-size: 13px; margin-top: 12px; }
+.sessions-loading, .sessions-empty { text-align: center; color: var(--text-muted); padding: 24px 0; font-size: 14px; }
+.sessions-error { color: var(--danger); font-size: 13px; margin-top: 12px; }
 
 .sessions-list { display: flex; flex-direction: column; gap: 10px; }
 
 .session-card {
   display: flex; align-items: center; gap: 14px;
   padding: 14px 16px; border-radius: 10px;
-  border: 1px solid #f0f0f0; background: #fafafa;
+  border: 1px solid var(--border-light); background: var(--bg);
   transition: border-color .15s;
 }
-.session-card:hover { border-color: #d1d5db; }
-.session-current { border-color: #a5b4fc; background: #f5f3ff; }
+.session-card:hover { border-color: var(--border); }
+.session-current { border-color: var(--primary); background: var(--primary-light); }
 
 .session-icon {
   width: 36px; height: 36px; border-radius: 8px;
-  background: #f3f4f6; display: flex; align-items: center; justify-content: center;
+  background: var(--bg-2, var(--bg-card)); display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
 }
-.session-icon svg { width: 18px; height: 18px; color: #6b7280; }
+.session-icon svg { width: 18px; height: 18px; color: var(--text-muted); }
 
 .session-details { flex: 1; min-width: 0; }
 .session-title   { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
@@ -246,23 +246,23 @@ function formatDate(iso: string): string {
 
 .badge-current {
   font-size: 10px; padding: 2px 8px; border-radius: 99px;
-  background: #6366f1; color: #fff; font-weight: 600;
+  background: var(--primary); color: #fff; font-weight: 600;
 }
 .session-meta {
-  font-size: 12px; color: #6b7280;
+  font-size: 12px; color: var(--text-muted);
   display: flex; gap: 10px; margin-bottom: 2px;
 }
 .session-ip   { font-family: monospace; }
-.session-dates { font-size: 11px; color: #9ca3af; }
+.session-dates { font-size: 11px; color: var(--text-light, var(--text-muted)); }
 
 .btn-revoke {
   display: flex; align-items: center; gap: 5px;
   font-size: 12px; padding: 6px 12px; border-radius: 7px;
-  border: 1px solid #fee2e2; background: #fff; color: #dc2626;
+  border: 1px solid var(--danger-light); background: transparent; color: var(--danger);
   cursor: pointer; white-space: nowrap; transition: background .15s;
   flex-shrink: 0;
 }
 .btn-revoke svg { width: 13px; height: 13px; }
-.btn-revoke:hover:not(:disabled) { background: #fee2e2; }
+.btn-revoke:hover:not(:disabled) { background: var(--danger-light); }
 .btn-revoke:disabled, .btn-revoke-all:disabled { opacity: 0.5; cursor: not-allowed; }
 </style>
