@@ -110,7 +110,7 @@ HTTP Request
 ## Project Structure
 
 ```
-back/
+backend/
 ├── src/
 │   ├── app.module.ts              # Root module — imports globales
 │   ├── main.ts                    # Bootstrap, CORS, validación, prefijo /api
@@ -318,8 +318,8 @@ cp .env.example .env
 
 ```bash
 # 1. Clonar repositorio
-git clone https://github.com/tu-org/back.git
-cd back
+git clone https://github.com/tu-org/backend.git
+cd backend
 
 # 2. Instalar dependencias
 npm install
@@ -355,7 +355,7 @@ npm start
 npm install -g pm2
 
 # Iniciar aplicación
-pm2 start dist/main.js --name nina-back
+pm2 start dist/main.js --name nina-backend
 
 # Guardar configuración para reinicios
 pm2 save

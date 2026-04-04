@@ -1,11 +1,11 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Conversation, ConversationStatus, ConversationMode } from './entities/conversation.entity';
-
-const INACTIVITY_HOURS = 1;
 import { IntegrationsService } from '../integrations/integrations.service';
 import { Message, MessageDirection, MessageSource, MessageStatus, MessageType } from '../messages/entities/message.entity';
+import { Conversation, ConversationMode, ConversationStatus } from './entities/conversation.entity';
+
+const INACTIVITY_HOURS = 1;
 
 @Injectable()
 export class ConversationsService {
@@ -15,7 +15,7 @@ export class ConversationsService {
     @InjectRepository(Conversation) private convsRepo: Repository<Conversation>,
     @InjectRepository(Message) private messagesRepo: Repository<Message>,
     private integrationsService: IntegrationsService,
-  ) {}
+  ) { }
 
   async findOrCreate(
     botId: number,
@@ -51,11 +51,11 @@ export class ConversationsService {
     await this.convsRepo.update(conversationId, {
       currentFlowId: flowId,
       currentFlowNodeId: nodeId,
-      ...(flowLabel      !== undefined ? { currentFlowLabel:          flowLabel      } : {}),
-      ...(flowPriority   !== undefined ? { currentFlowPriority:       flowPriority   } : {}),
-      ...(categoryId     !== undefined ? { currentFlowCategoryId:     categoryId     } : {}),
-      ...(categoryName   !== undefined ? { currentFlowCategoryName:   categoryName   } : {}),
-      ...(subcategoryId  !== undefined ? { currentFlowSubcategoryId:  subcategoryId  } : {}),
+      ...(flowLabel !== undefined ? { currentFlowLabel: flowLabel } : {}),
+      ...(flowPriority !== undefined ? { currentFlowPriority: flowPriority } : {}),
+      ...(categoryId !== undefined ? { currentFlowCategoryId: categoryId } : {}),
+      ...(categoryName !== undefined ? { currentFlowCategoryName: categoryName } : {}),
+      ...(subcategoryId !== undefined ? { currentFlowSubcategoryId: subcategoryId } : {}),
       ...(subcategoryName !== undefined ? { currentFlowSubcategoryName: subcategoryName } : {}),
     });
   }
@@ -208,7 +208,7 @@ export class ConversationsService {
   }
 
   /**
-   * Agent releases control — sets mode back to 'bot'.
+   * Agent releases control — sets mode backend to 'bot'.
    */
   async releaseControl(conversationId: number): Promise<Conversation> {
     const conv = await this.findOne(conversationId);

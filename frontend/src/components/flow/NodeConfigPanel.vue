@@ -244,7 +244,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, computed, watch, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue';
 
 const props = defineProps<{
   node: any
@@ -400,7 +400,7 @@ function validate(): boolean {
 function apply() {
   if (!validate()) return
 
-  // Merge headers list back into object
+  // Merge headers list backend into object
   local.config.action.headers = headersList.value
     .filter(h => h.key.trim())
     .reduce((acc: any, h) => { acc[h.key.trim()] = h.value; return acc }, {})

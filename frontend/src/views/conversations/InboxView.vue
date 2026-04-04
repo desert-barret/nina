@@ -130,7 +130,7 @@
       <div class="msg-header">
         <div class="msg-header-contact">
           <!-- Botón volver (solo mobile) -->
-          <button class="btn-back-mobile" @click="mobilePanel = 'list'" title="Volver">
+          <button class="btn-backend-mobile" @click="mobilePanel = 'list'" title="Volver">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
           </button>
           <div :class="['msg-avatar', selected.mode === 'human' ? 'avatar-human' : 'avatar-bot']">
@@ -389,10 +389,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, nextTick, reactive } from 'vue'
-import { useRoute } from 'vue-router'
-import { conversationsApi, messagesApi, categoriesApi } from '@/services/api'
 import { useFirebaseUpload } from '@/composables/useFirebaseUpload'
+import { categoriesApi, conversationsApi, messagesApi } from '@/services/api'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 
 import dayjs from 'dayjs'
 
@@ -1287,7 +1287,7 @@ function formatDate(d: string) {
 .lightbox-close:hover { background: rgba(255,255,255,0.25); }
 
 /* ══ Back button (mobile only) ═══════════════════════════════════════════════ */
-.btn-back-mobile {
+.btn-backend-mobile {
   display: none;
   align-items: center;
   justify-content: center;
@@ -1300,13 +1300,13 @@ function formatDate(d: string) {
   flex-shrink: 0;
   transition: background 0.15s;
 }
-.btn-back-mobile:hover { background: var(--bg); }
+.btn-backend-mobile:hover { background: var(--bg); }
 
 /* ══ Mobile responsive ═══════════════════════════════════════════════════════ */
 @media (max-width: 768px) {
   /* .inbox usa flex: 1 globalmente — no necesita override de altura */
 
-  .btn-back-mobile { display: flex; }
+  .btn-backend-mobile { display: flex; }
 
   .conv-list {
     width: 100% !important;

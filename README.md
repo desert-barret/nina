@@ -37,14 +37,14 @@ Los equipos de soporte en WhatsApp enfrentan alto volumen de consultas repetitiv
 
 El sistema sigue una arquitectura **cliente-servidor desacoplada**:
 
-- **`front`** es una SPA (Single Page Application) que el agente o administrador opera desde el navegador. No contiene lógica de negocio — delega todo al backend vía REST API.
-- **`back`** es la API central. Procesa mensajes de WhatsApp, ejecuta flujos, consulta la IA y persiste todo en MySQL. Es el único punto de contacto con servicios externos.
+- **`frontend`** es una SPA (Single Page Application) que el agente o administrador opera desde el navegador. No contiene lógica de negocio — delega todo al backend vía REST API.
+- **`backend`** es la API central. Procesa mensajes de WhatsApp, ejecuta flujos, consulta la IA y persiste todo en MySQL. Es el único punto de contacto con servicios externos.
 
 Ambos proyectos son **repositorios independientes**, se despliegan por separado y se comunican exclusivamente por HTTP. El frontend no tiene acceso directo a la base de datos ni a ninguna API de terceros.
 
 ```
-[ Agente / Admin ]  →  front  →  back  →  MySQL
-[ Usuario WhatsApp ] →  Meta / YCloud  →  back  →  OpenAI
+[ Agente / Admin ]  →  frontend  →  backend  →  MySQL
+[ Usuario WhatsApp ] →  Meta / YCloud  →  backend  →  OpenAI
 ```
 
 ---
@@ -53,14 +53,14 @@ Ambos proyectos son **repositorios independientes**, se despliegan por separado 
 
 ```
 nina/
-├── back/        # API REST — NestJS + TypeORM + MySQL
+├── backend/        # API REST — NestJS + TypeORM + MySQL
 │   ├── src/
 │   │   └── modules/     # 13 módulos de dominio independientes
 │   ├── scripts/         # Utilidades de mantenimiento
 │   ├── .env.example
 │   └── README.md        # Documentación completa del backend
 │
-├── front/       # Dashboard SPA — Vue 3 + Vite
+├── frontend/       # Dashboard SPA — Vue 3 + Vite
 │   ├── src/
 │   │   ├── views/       # Una vista por feature de negocio
 │   │   ├── components/  # Componentes reutilizables
@@ -84,11 +84,11 @@ graph TD
         B[🖥️ Agente / Admin]
     end
 
-    subgraph front
+    subgraph frontend
         C[Vue 3 SPA\nDashboard]
     end
 
-    subgraph back
+    subgraph backend
         D[NestJS API\n:4000 /api]
         E[Flow Engine\nMotor de nodos]
         F[AI Service\nGPT-4o + Whisper]
@@ -128,7 +128,7 @@ graph TD
 ### 1. Backend
 
 ```bash
-cd back
+cd backend
 
 # Instalar dependencias
 npm install
@@ -146,7 +146,7 @@ API disponible en → `http://localhost:4000/api`
 ### 2. Frontend
 
 ```bash
-cd front
+cd frontend
 
 # Instalar dependencias
 npm install
@@ -178,8 +178,8 @@ La documentación técnica detallada de cada proyecto está en su propio README:
 
 | Proyecto | Documentación |
 |---|---|
-| **Backend** — API, endpoints, módulos, deployment | [`back/README.md`](./back/README.md) |
-| **Frontend** — Vistas, servicios, variables de entorno, build | [`front/README.md`](./front/README.md) |
+| **Backend** — API, endpoints, módulos, deployment | [`backend/README.md`](./backend/README.md) |
+| **Frontend** — Vistas, servicios, variables de entorno, build | [`frontend/README.md`](./frontend/README.md) |
 
 ---
 
@@ -205,10 +205,10 @@ Los dos proyectos se despliegan de forma completamente independiente:
 ```
 Internet
    │
-   ├──► app.tudominio.com  →  front (archivos estáticos)
+   ├──► app.tudominio.com  →  frontend (archivos estáticos)
    │                           nginx / Vercel / Netlify
    │
-   └──► api.tudominio.com  →  back (proceso Node.js)
+   └──► api.tudominio.com  →  backend (proceso Node.js)
                                PM2 + nginx reverse proxy
 ```
 
@@ -226,7 +226,7 @@ La URL del backend se configura en el frontend mediante la variable de entorno `
 sequenceDiagram
     participant U as Usuario WhatsApp
     participant WA as Meta / YCloud
-    participant API as back
+    participant API as backend
     participant DB as MySQL
     participant AI as OpenAI
 

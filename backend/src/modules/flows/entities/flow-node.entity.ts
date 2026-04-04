@@ -1,8 +1,8 @@
 import {
-  Entity,
-  PrimaryGeneratedColumn,
   Column,
+  Entity,
   ManyToOne,
+  PrimaryGeneratedColumn,
 } from 'typeorm';
 import { Flow } from './flow.entity';
 
@@ -49,7 +49,7 @@ export class FlowNode {
     // Position in canvas (for frontend editor)
     position?: { x: number; y: number };
     // BUTTONS: interactive reply buttons [{id: 'btn_1', title: 'Descargar la app'}]
-    // The button id is sent back as user input when clicked, use it in conditions.
+    // The button id is sent backend as user input when clicked, use it in conditions.
     buttons?: Array<{ id: string; title: string }>;
     // FAQ knowledge base fields (auto-generated FAQ flows)
     faqQuestion?: string;

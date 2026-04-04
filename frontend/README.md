@@ -32,7 +32,7 @@
 
 ### Comunicación con el backend
 
-El frontend se comunica exclusivamente con `back` vía REST API (`/api/*`). En desarrollo usa el proxy de Vite para evitar CORS. En producción apunta directamente al dominio del backend mediante variables de entorno.
+El frontend se comunica exclusivamente con `backend` vía REST API (`/api/*`). En desarrollo usa el proxy de Vite para evitar CORS. En producción apunta directamente al dominio del backend mediante variables de entorno.
 
 ---
 
@@ -60,7 +60,7 @@ No se usa Pinia ni Vuex. El estado se maneja con el patrón **composable + ref l
 - El estado compartido (sesión, permisos) se extrae en composables (`usePermissions`)
 - El token JWT se persiste en `localStorage` y se inyecta automáticamente en cada request via interceptor de axios
 
-Esta decisión reduce la complejidad para un dashboard de back-office donde el estado cross-vista es mínimo.
+Esta decisión reduce la complejidad para un dashboard de backend-office donde el estado cross-vista es mínimo.
 
 ### Permisos
 
@@ -85,7 +85,7 @@ El composable `usePermissions` provee `can('create' | 'edit' | 'delete')` en cad
 ## Project Structure
 
 ```
-front/
+frontend/
 ├── src/
 │   ├── main.ts                    # Bootstrap Vue + Router
 │   ├── App.vue                    # Layout raíz con sidebar y router-view
@@ -184,14 +184,14 @@ cp .env.example .env.production    # para producción
 
 - Node.js 18+
 - npm 9+
-- Backend `back` corriendo (local o remoto)
+- Backend `backend` corriendo (local o remoto)
 
 ### Desarrollo local
 
 ```bash
 # 1. Clonar repositorio
-git clone https://github.com/tu-org/front.git
-cd front
+git clone https://github.com/tu-org/frontend.git
+cd frontend
 
 # 2. Instalar dependencias
 npm install
@@ -225,7 +225,7 @@ server {
     listen 80;
     server_name app.tudominio.com;
 
-    root /var/www/front/dist;
+    root /var/www/frontend/dist;
     index index.html;
 
     # SPA fallback — todas las rutas devuelven index.html
@@ -352,8 +352,8 @@ Los botones de acción destructiva se ocultan en el template con `v-if` basado e
 ```mermaid
 sequenceDiagram
     participant Agent as Agente (Browser)
-    participant FE as front
-    participant BE as back
+    participant FE as frontend
+    participant BE as backend
     participant WA as WhatsApp
 
     Agent->>FE: Abre inbox del bot
@@ -381,12 +381,12 @@ sequenceDiagram
 
 ```mermaid
 graph LR
-    subgraph front ["front (Vue 3)"]
+    subgraph frontend ["frontend (Vue 3)"]
         V[Views] --> S[api.ts\nAxios]
         C[Components] --> V
     end
 
-    subgraph back ["back (NestJS)"]
+    subgraph backend ["backend (NestJS)"]
         CT[Controllers] --> SV[Services]
         SV --> DB[(MySQL)]
         SV --> OAI[OpenAI API]
@@ -401,8 +401,8 @@ graph LR
 ```mermaid
 sequenceDiagram
     participant U as Usuario
-    participant FE as front
-    participant BE as back
+    participant FE as frontend
+    participant BE as backend
 
     U->>FE: POST /login { email, password }
     FE->>BE: POST /api/auth/login

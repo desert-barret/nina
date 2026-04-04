@@ -1,12 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 import axios from 'axios';
-import { Flow, FlowPriority } from './entities/flow.entity';
-import { FlowNode, NodeType } from './entities/flow-node.entity';
-import { FlowEdge } from './entities/flow-edge.entity';
-import { Conversation } from '../conversations/entities/conversation.entity';
+import { Repository } from 'typeorm';
 import { ConversationsService } from '../conversations/conversations.service';
+import { Conversation } from '../conversations/entities/conversation.entity';
+import { FlowEdge } from './entities/flow-edge.entity';
+import { FlowNode, NodeType } from './entities/flow-node.entity';
+import { Flow, FlowPriority } from './entities/flow.entity';
 
 export interface FlowButton {
   id: string;
@@ -27,7 +27,7 @@ export class FlowEngineService {
     @InjectRepository(FlowNode) private nodesRepo: Repository<FlowNode>,
     @InjectRepository(FlowEdge) private edgesRepo: Repository<FlowEdge>,
     private conversationsService: ConversationsService,
-  ) {}
+  ) { }
 
   /**
    * Get all active flows for a bot.
@@ -168,7 +168,7 @@ export class FlowEngineService {
     );
 
     // Strip "FAQ - " prefix and any [brackets] for clean label display
-    const label    = flow.name.replace(/^FAQ - /, '').replace(/\[.*?\]/g, '').replace(/\s+/g, ' ').trim();
+    const label = flow.name.replace(/^FAQ - /, '').replace(/\[.*?\]/g, '').replace(/\s+/g, ' ').trim();
     const priority = flow.priority || FlowPriority.NORMAL;
 
     if (flowEnded) {
@@ -179,8 +179,8 @@ export class FlowEngineService {
     } else if (waitNode) {
       await this.conversationsService.setFlowState(
         conversation.id, flow.id, waitNode.nodeId, label, priority,
-        flow.categoryId    ?? undefined,
-        (flow as any).category?.name   ?? undefined,
+        flow.categoryId ?? undefined,
+        (flow as any).category?.name ?? undefined,
         flow.subcategoryId ?? undefined,
         (flow as any).subcategory?.name ?? undefined,
       );
@@ -361,7 +361,7 @@ export class FlowEngineService {
     // First try conditions in node config
     const fromConditions = this.resolveConditionNextNode(node, userInput);
     if (fromConditions) return fromConditions;
-    // Fall back to single outgoing edge
+    // Fall backend to single outgoing edge
     return this.getEdgeTarget(flowId, node.nodeId);
   }
 

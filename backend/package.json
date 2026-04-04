@@ -1,5 +1,5 @@
 {
-  "name": "nina-back",
+  "name": "nina-backend",
   "version": "1.0.0",
   "description": "WhatsApp Chatbot Backend - NestJS + MySQL",
   "scripts": {

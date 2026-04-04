@@ -74,7 +74,7 @@
     }
   },
   "botDetail": {
-    "back": "← Volver",
+    "backend": "← Volver",
     "active": "Activo",
     "inactive": "Inactivo",
     "inbox": "Inbox",

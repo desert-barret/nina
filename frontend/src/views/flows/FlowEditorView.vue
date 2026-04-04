@@ -2,7 +2,7 @@
   <div class="flow-editor" @keydown.delete.prevent="handleDeleteKey" tabindex="0">
     <!-- Toolbar superior -->
     <div class="toolbar">
-      <button class="btn-back" @click="$router.back()">← Volver</button>
+      <button class="btn-backend" @click="$router.backend()">← Volver</button>
 
       <div class="flow-title-wrap">
         <span class="flow-name">{{ flow?.name || 'Cargando...' }}</span>
@@ -159,19 +159,19 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
-import { VueFlow, useVueFlow } from '@vue-flow/core'
-import { Background } from '@vue-flow/background'
-import { Controls } from '@vue-flow/controls'
-import { MiniMap } from '@vue-flow/minimap'
-import '@vue-flow/core/dist/style.css'
-import '@vue-flow/controls/dist/style.css'
-import '@vue-flow/minimap/dist/style.css'
-import { flowsApi } from '@/services/api'
+import ConnectConditionModal from '@/components/flow/ConnectConditionModal.vue'
 import FlowNodeCard from '@/components/flow/FlowNodeCard.vue'
 import NodeConfigPanel from '@/components/flow/NodeConfigPanel.vue'
-import ConnectConditionModal from '@/components/flow/ConnectConditionModal.vue'
+import { flowsApi } from '@/services/api'
+import { Background } from '@vue-flow/background'
+import { Controls } from '@vue-flow/controls'
+import '@vue-flow/controls/dist/style.css'
+import { VueFlow, useVueFlow } from '@vue-flow/core'
+import '@vue-flow/core/dist/style.css'
+import { MiniMap } from '@vue-flow/minimap'
+import '@vue-flow/minimap/dist/style.css'
+import { onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 
 const route = useRoute()
 const flowId = parseInt(route.params.id as string)
@@ -464,7 +464,7 @@ async function saveFlow() {
   flex-wrap: wrap;
 }
 
-.btn-back {
+.btn-backend {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -478,7 +478,7 @@ async function saveFlow() {
   white-space: nowrap;
   transition: background 0.15s;
 }
-.btn-back:hover { background: #f5f5f5; }
+.btn-backend:hover { background: #f5f5f5; }
 
 .flow-title-wrap {
   display: flex;

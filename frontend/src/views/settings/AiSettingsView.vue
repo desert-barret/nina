@@ -1,7 +1,7 @@
 <template>
   <div class="page">
     <div class="page-header">
-      <button class="btn-ghost" @click="$router.back()">← Volver</button>
+      <button class="btn-ghost" @click="$router.backend()">← Volver</button>
       <h2>Configuración de IA</h2>
     </div>
 
@@ -110,11 +110,11 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, computed, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
-import { aiApi, botsApi } from '@/services/api'
 import { usePermissions } from '@/composables/usePermissions'
+import { aiApi, botsApi } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 
 const MAX_TOKENS  = 500
 const MAX_CONTEXT = 10

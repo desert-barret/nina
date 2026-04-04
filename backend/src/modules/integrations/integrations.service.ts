@@ -1,8 +1,8 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
+import { InjectRepository } from '@nestjs/typeorm';
 import axios from 'axios';
+import { Repository } from 'typeorm';
 import { Integration, IntegrationProvider } from './entities/integration.entity';
 
 @Injectable()
@@ -12,7 +12,7 @@ export class IntegrationsService {
   constructor(
     @InjectRepository(Integration) private integrationsRepo: Repository<Integration>,
     private config: ConfigService,
-  ) {}
+  ) { }
 
   findAll(botId: number) {
     return this.integrationsRepo.find({ where: { botId } });
@@ -78,8 +78,8 @@ export class IntegrationsService {
 
     const sorted = preferProvider
       ? [...integrations].sort((a, b) =>
-          a.provider === preferProvider ? -1 : b.provider === preferProvider ? 1 : 0,
-        )
+        a.provider === preferProvider ? -1 : b.provider === preferProvider ? 1 : 0,
+      )
       : integrations;
 
     for (const integration of sorted) {
@@ -133,7 +133,7 @@ export class IntegrationsService {
 
   /**
    * Send an interactive reply-button message (up to 3 buttons).
-   * Falls back to plain text with numbered options if the provider doesn't support it.
+   * Falls backend to plain text with numbered options if the provider doesn't support it.
    */
   async sendInteractiveButtons(
     botId: number,
@@ -146,8 +146,8 @@ export class IntegrationsService {
 
     const sorted = preferProvider
       ? [...integrations].sort((a, b) =>
-          a.provider === preferProvider ? -1 : b.provider === preferProvider ? 1 : 0,
-        )
+        a.provider === preferProvider ? -1 : b.provider === preferProvider ? 1 : 0,
+      )
       : integrations;
 
     for (const integration of sorted) {
@@ -262,8 +262,8 @@ export class IntegrationsService {
 
     const sorted = preferProvider
       ? [...integrations].sort((a, b) =>
-          a.provider === preferProvider ? -1 : b.provider === preferProvider ? 1 : 0,
-        )
+        a.provider === preferProvider ? -1 : b.provider === preferProvider ? 1 : 0,
+      )
       : integrations;
 
     for (const integration of sorted) {
@@ -350,8 +350,8 @@ export class IntegrationsService {
     const base = (mimeType ?? '').split(';')[0].trim().toLowerCase();
     const map: Record<string, string> = {
       'image/jpeg': '.jpg', 'image/png': '.png', 'image/gif': '.gif', 'image/webp': '.webp',
-      'audio/ogg': '.ogg',  'audio/mpeg': '.mp3', 'audio/mp4': '.m4a', 'audio/webm': '.webm',
-      'audio/wav': '.wav',  'video/mp4': '.mp4',  'video/mpeg': '.mpeg', 'video/webm': '.webm',
+      'audio/ogg': '.ogg', 'audio/mpeg': '.mp3', 'audio/mp4': '.m4a', 'audio/webm': '.webm',
+      'audio/wav': '.wav', 'video/mp4': '.mp4', 'video/mpeg': '.mpeg', 'video/webm': '.webm',
       'application/pdf': '.pdf',
     };
     return map[base] ?? '';

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-### Backend (`back/`)
+### Backend (`backend/`)
 ```bash
 npm run start:dev   # Development server with watch (port 4000)
 npm run build       # Compile to dist/
@@ -12,7 +12,7 @@ npm run start       # Run compiled production build
 npm run lint        # ESLint with auto-fix
 ```
 
-### Frontend (`front/`)
+### Frontend (`frontend/`)
 ```bash
 npm run dev         # Vite dev server (port 3000)
 npm run build       # Production build to dist/
@@ -26,11 +26,11 @@ There are no test suites configured in either project.
 **Nina** is a WhatsApp conversational AI platform with two fully independent projects that communicate only via HTTP:
 
 ```
-[WhatsApp User] → Meta/YCloud → back (NestJS API :4000) → MySQL
-[Agent/Admin]   → front (Vue 3 SPA :3000) → back
+[WhatsApp User] → Meta/YCloud → backend (NestJS API :4000) → MySQL
+[Agent/Admin]   → frontend (Vue 3 SPA :3000) → backend
 ```
 
-### Backend (`back/src/modules/`) — 15 NestJS modules
+### Backend (`backend/src/modules/`) — 15 NestJS modules
 
 The critical message processing pipeline:
 
@@ -50,7 +50,7 @@ Other modules: `auth` (JWT, bcryptjs), `users`, `companies` (multi-tenant), `bot
 
 **DB sync:** `SYNCHRONIZE=TRUE` in `.env` only for development — auto-syncs TypeORM entities to MySQL schema. Never in production.
 
-### Frontend (`front/src/`)
+### Frontend (`frontend/src/`)
 
 - **`services/api.ts`** — single axios instance, all API calls grouped by domain (`authApi`, `botsApi`, `analyticsApi`, etc.). Axios interceptor handles 401 → redirect to login. `res.data` is unwrapped automatically.
 - **`composables/useI18n.ts`** — custom i18n (no vue-i18n). Singleton `locale` ref persisted to localStorage. Two locales: `es` (default), `en`. Translation files in `locales/es.json` and `locales/en.json`.
