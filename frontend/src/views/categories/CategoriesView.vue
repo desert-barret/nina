@@ -267,7 +267,7 @@ async function deleteSubcategory(sub: any) {
   border: 1.5px solid var(--border, #e2e8f0);
   border-radius: 8px;
   font-size: 13px;
-  background: white;
+  background: var(--bg-card);
   color: var(--text);
   cursor: pointer;
   appearance: auto;
@@ -280,7 +280,7 @@ async function deleteSubcategory(sub: any) {
 }
 
 .cat-card {
-  background: white;
+  background: var(--bg-card);
   border-radius: var(--radius);
   border: 1px solid var(--border-light);
   box-shadow: var(--shadow-sm);
@@ -318,7 +318,7 @@ async function deleteSubcategory(sub: any) {
 
 .sub-count-badge {
   font-size: 11px; font-weight: 600;
-  background: var(--info-light); color: #2b6cb0;
+  background: var(--info-light); color: var(--info);
   padding: 2px 8px; border-radius: 20px;
 }
 
@@ -353,7 +353,7 @@ async function deleteSubcategory(sub: any) {
   border: 1px solid var(--border-light);
   transition: background 0.1s;
 }
-.subcat-row:hover { background: #f0f4f8; }
+.subcat-row:hover { background: var(--bg-2); }
 
 .subcat-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .subcat-name { font-size: 13px; font-weight: 500; color: var(--text); }
@@ -373,7 +373,7 @@ async function deleteSubcategory(sub: any) {
   border-radius: var(--radius-sm); color: var(--text-muted);
   cursor: pointer; transition: all 0.15s;
 }
-.icon-btn:hover { background: white; color: var(--text); }
+.icon-btn:hover { background: var(--bg-2); color: var(--text); }
 .icon-btn-danger:hover { background: var(--danger-light); color: var(--danger); border-color: var(--danger); }
 .icon-btn-sm { width: 22px; height: 22px; }
 
@@ -392,7 +392,7 @@ async function deleteSubcategory(sub: any) {
   z-index: 1000; backdrop-filter: blur(2px);
 }
 .modal {
-  background: white; border-radius: var(--radius-lg);
+  background: var(--bg-card); border-radius: var(--radius-lg);
   padding: 24px; width: 440px; max-width: 95vw;
   box-shadow: var(--shadow-lg);
   animation: modal-in 0.15s ease;

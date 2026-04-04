@@ -607,7 +607,7 @@ function closePermsModal() {
 
 /* ── Company Card ────────────────────────────────────────────────── */
 .app-card {
-  background: white; border-radius: var(--radius-lg); border: 1px solid var(--border-light);
+  background: var(--bg-card); border-radius: var(--radius-lg); border: 1px solid var(--border-light);
   box-shadow: var(--shadow-sm); display: flex; flex-direction: column; position: relative;
   transition: box-shadow 0.25s ease, transform 0.2s ease; overflow: hidden;
 }
@@ -618,7 +618,7 @@ function closePermsModal() {
   display: inline-flex; align-items: center; gap: 5px;
   font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px;
 }
-.status-active  { background: var(--success-light); color: #15803d; }
+.status-active  { background: var(--success-light); color: var(--success); }
 .status-inactive { background: var(--danger-light); color: var(--danger); }
 .status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.85; }
 
@@ -645,13 +645,13 @@ function closePermsModal() {
   background: transparent; border: none; border-radius: var(--radius-sm);
   cursor: pointer; transition: color 0.15s, background 0.15s; white-space: nowrap;
 }
-.action-btn:hover { color: var(--text); background: white; }
+.action-btn:hover { color: var(--text); background: var(--bg); }
 .action-btn-danger { color: var(--danger); }
 .action-btn-danger:hover { color: var(--danger); background: var(--danger-light); }
 
 /* ── Empty State ─────────────────────────────────────────────────── */
 .empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 80px 24px; gap: 16px; }
-.empty-icon-wrap { width: 80px; height: 80px; background: white; border: 1px solid var(--border-light); border-radius: 20px; display: flex; align-items: center; justify-content: center; color: #cbd5e1; box-shadow: var(--shadow-sm); margin-bottom: 8px; }
+.empty-icon-wrap { width: 80px; height: 80px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 20px; display: flex; align-items: center; justify-content: center; color: var(--text-light); box-shadow: var(--shadow-sm); margin-bottom: 8px; }
 .empty-title { font-size: 20px; font-weight: 700; color: var(--text); }
 .empty-desc { font-size: 14px; color: var(--text-muted); max-width: 380px; line-height: 1.6; }
 
@@ -673,7 +673,7 @@ function closePermsModal() {
 .modal-body { display: flex; flex-direction: column; gap: 18px; margin-bottom: 24px; }
 .label-hint { font-size: 11px; font-weight: 400; color: var(--text-light); margin-left: 6px; }
 .error-msg   { color: var(--danger); font-size: 12px; margin-top: 4px; }
-.success-msg { color: #15803d; font-size: 12px; margin-top: 4px; }
+.success-msg { color: var(--success); font-size: 12px; margin-top: 4px; }
 
 :global(.modal-xl) { width: min(780px, 96vw) !important; max-width: none !important; }
 
@@ -689,13 +689,13 @@ function closePermsModal() {
 .user-email { font-size: 12px; color: var(--text-muted); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .user-row-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .role-badge { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 20px; }
-.role-admin { background: rgba(59,130,246,0.12); color: #2563eb; }
+.role-admin { background: var(--info-light); color: var(--info); }
 .role-agent { background: var(--bg); color: var(--text-muted); border: 1px solid var(--border-light); }
 .btn-sm { font-size: 11px; padding: 5px 10px; border-radius: 6px; border: none; cursor: pointer; font-weight: 500; transition: all 0.15s; }
 .btn-danger { background: var(--danger-light); color: var(--danger); }
 .btn-danger:hover { background: var(--danger); color: white; }
 .btn-perms { background: var(--bg); border: 1px solid var(--border-light); color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px; }
-.btn-perms:hover { background: white; color: var(--text); }
+.btn-perms:hover { background: var(--bg-2); color: var(--text); }
 .users-empty { display: flex; align-items: center; gap: 8px; padding: 20px; color: var(--text-muted); font-size: 13px; }
 
 /* ── Add user section ────────────────────────────────────────────── */
@@ -720,7 +720,7 @@ function closePermsModal() {
 .access-toggle input { display: none; }
 .access-toggle-track { width: 36px; height: 20px; background: var(--border); border-radius: 10px; position: relative; transition: background 0.2s; flex-shrink: 0; }
 .access-toggle input:checked + .access-toggle-track { background: var(--primary); }
-.access-toggle-thumb { width: 14px; height: 14px; background: white; border-radius: 50%; position: absolute; top: 3px; left: 3px; transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+.access-toggle-thumb { width: 14px; height: 14px; background: #fff; border-radius: 50%; position: absolute; top: 3px; left: 3px; transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
 .access-toggle input:checked ~ .access-toggle-track .access-toggle-thumb { transform: translateX(16px); }
 .access-toggle-label { font-size: 12px; font-weight: 500; color: var(--text-muted); white-space: nowrap; }
 .bpc-perms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border-light); }

@@ -352,7 +352,7 @@ async function removeBot(id: number) {
   border: 1.5px solid var(--border, #e2e8f0);
   border-radius: 8px;
   font-size: 13px;
-  background: white;
+  background: var(--bg-card);
   color: var(--text);
   cursor: pointer;
   appearance: auto;
@@ -382,7 +382,7 @@ async function removeBot(id: number) {
 
 /* ── Bot Card ────────────────────────────────────────────────────── */
 .bot-card {
-  background: white;
+  background: var(--bg-card);
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-light);
   box-shadow: var(--shadow-sm);
@@ -415,7 +415,7 @@ async function removeBot(id: number) {
 
 .status-active {
   background: var(--success-light);
-  color: #15803d;
+  color: var(--success);
 }
 
 .status-inactive {
@@ -502,7 +502,7 @@ async function removeBot(id: number) {
 
 .action-btn:hover {
   color: var(--text);
-  background: white;
+  background: var(--bg);
 }
 
 .action-btn-danger {
@@ -526,13 +526,13 @@ async function removeBot(id: number) {
 
 .empty-icon-wrap {
   width: 80px; height: 80px;
-  background: white;
+  background: var(--bg-card);
   border: 1px solid var(--border-light);
   border-radius: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #cbd5e1;
+  color: var(--text-light);
   box-shadow: var(--shadow-sm);
   margin-bottom: 8px;
 }

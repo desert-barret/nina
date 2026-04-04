@@ -395,7 +395,7 @@ function formatDate(dateStr: string) {
 
 /* ── Table Wrapper ───────────────────────────────────────────────── */
 .table-wrap {
-  background: white;
+  background: var(--bg-card);
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-light);
   box-shadow: var(--shadow-sm);
@@ -435,7 +435,7 @@ function formatDate(dateStr: string) {
 
 /* Alternating row backgrounds */
 .row-alt td {
-  background: #fafbfc;
+  background: var(--bg);
 }
 
 .users-table tbody tr:hover td {
@@ -555,12 +555,12 @@ td.td-actions {
   white-space: nowrap;
 }
 
-.perm-none { background: #f1f5f9; color: #94a3b8; }
-.perm-all  { background: var(--success-light); color: #15803d; }
+.perm-none { background: var(--bg); color: var(--text-muted); }
+.perm-all  { background: var(--success-light); color: var(--success); }
 
 /* Colored permission pills */
 .perm-create { background: var(--info-light); color: var(--info); }
-.perm-edit   { background: var(--warning-light); color: #c05621; }
+.perm-edit   { background: var(--warning-light); color: var(--warning); }
 .perm-delete { background: var(--danger-light); color: var(--danger); }
 
 /* ── Empty State ─────────────────────────────────────────────────── */
@@ -579,7 +579,7 @@ td.td-actions {
   background: var(--bg);
   border-radius: 16px;
   display: flex; align-items: center; justify-content: center;
-  color: #cbd5e1;
+  color: var(--text-light);
   margin-bottom: 4px;
 }
 
@@ -726,7 +726,7 @@ td.td-actions {
 }
 
 .perm-icon-create { background: var(--info-light); color: var(--info); }
-.perm-icon-edit   { background: var(--warning-light); color: #c05621; }
+.perm-icon-edit   { background: var(--warning-light); color: var(--warning); }
 .perm-icon-delete { background: var(--danger-light); color: var(--danger); }
 
 .perm-item-text {

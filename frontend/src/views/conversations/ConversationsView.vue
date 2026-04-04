@@ -44,7 +44,7 @@ onMounted(async () => {
   justify-content: space-between;
   align-items: center;
   padding: 14px 16px;
-  background: white;
+  background: var(--bg-card);
   border-radius: var(--radius);
   cursor: pointer;
   box-shadow: var(--shadow);

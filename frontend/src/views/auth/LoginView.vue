@@ -317,7 +317,7 @@ async function handleLogin() {
   align-items: center;
   justify-content: center;
   padding: 32px 24px;
-  background: white;
+  background: var(--bg);
 }
 
 .form-container {
@@ -400,13 +400,13 @@ async function handleLogin() {
 }
 
 .input-wrapper input:hover {
-  border-color: #d0d9e3;
+  border-color: var(--border);
 }
 
 .input-wrapper input:focus {
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(37, 211, 102, 0.12);
-  background: white;
+  background: var(--bg-input);
 }
 
 .input-wrapper input:focus + .input-icon,
@@ -490,7 +490,7 @@ async function handleLogin() {
   .mobile-logo { display: none; }
   .right-panel { background: var(--bg); }
   .form-container {
-    background: white;
+    background: var(--bg-card);
     padding: 52px 48px;
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-lg);
