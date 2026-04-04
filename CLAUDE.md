@@ -55,7 +55,8 @@ Other modules: `auth` (JWT, bcryptjs), `users`, `companies` (multi-tenant), `bot
 - **`services/api.ts`** — single axios instance, all API calls grouped by domain (`authApi`, `botsApi`, `analyticsApi`, etc.). Axios interceptor handles 401 → redirect to login. `res.data` is unwrapped automatically.
 - **`composables/useI18n.ts`** — custom i18n (no vue-i18n). Singleton `locale` ref persisted to localStorage. Two locales: `es` (default), `en`. Translation files in `locales/es.json` and `locales/en.json`.
 - **`stores/auth.ts`** — Pinia store, JWT stored in localStorage, `fetchMe()` called on every `MainLayout` mount.
-- **`layouts/MainLayout.vue`** — wraps all authenticated routes. Contains sidebar nav with collapse, mobile hamburger, language switcher, and logout.
+- **`composables/useTheme.ts`** — theme singleton (`light`/`dark`). Persisted in localStorage key `theme`. Sets `data-theme` on `<html>`. Initialized in `App.vue`. Toggle button in sidebar footer (sun/moon icon).
+- **`layouts/MainLayout.vue`** — wraps all authenticated routes. Contains sidebar nav with collapse, mobile hamburger, language switcher, theme toggle, and logout.
 - **`views/`** — one directory per feature. Each view is self-contained (its own API calls, state, styles).
 - **`views/flows/`** — uses `@vue-flow/core` for the drag-and-drop visual flow editor.
 
@@ -73,3 +74,49 @@ Other modules: `auth` (JWT, bcryptjs), `users`, `companies` (multi-tenant), `bot
 - **UTC dates:** TypeORM stores all timestamps in UTC. Use `new Date().toISOString().slice(0,10)` for "today" comparisons in raw SQL, never `CURDATE()`
 - **Error messages:** always in English in backend, even in Spanish-language context
 - **No hardcoded values** — use env vars (`ConfigService`) for all external config
+
+## Frontend Design System
+
+### Theme (dark/light mode)
+- CSS variables defined in `frontend/src/assets/main.css` under `:root, [data-theme="light"]` and `[data-theme="dark"]`
+- **Never hardcode colors** in Vue components — always use CSS variables
+- SVG chart grid lines: `stroke="var(--chart-grid)"` · SVG text: `fill="var(--text)"` or `fill="var(--text-muted)"`
+
+### Key CSS variables
+| Purpose | Variable |
+|---|---|
+| Brand green | `--primary`, `--primary-dark`, `--primary-light`, `--primary-glow` |
+| Backgrounds | `--bg`, `--bg-2`, `--bg-card`, `--bg-input` |
+| Text | `--text`, `--text-secondary`, `--text-muted`, `--text-light` |
+| Borders | `--border`, `--border-light` |
+| Semantic | `--danger`, `--warning`, `--info`, `--success`, `--human-color` (+ `-light` variants) |
+| Shadows | `--shadow-xs/sm/md/lg/xl` |
+| Sidebar | `--sidebar-bg`, `--sidebar-text`, `--sidebar-item-active` |
+
+### Global component classes (from `main.css`)
+Buttons: `.btn-primary`, `.btn-secondary`, `.btn-danger`, `.btn-ghost`, `.btn-human`, `.btn-bot`, `.btn-sm`
+Badges: `.badge`, `.badge-success/danger/info/warning/human/bot/neutral`
+Layout: `.card`, `.modal`, `.modal-overlay`, `.field`, `.page`, `.page-header`, `.table`
+
+### Dashboard/Analytics scoped classes
+- `.kpi-card` — requires `style="--accent:#hex"` for left border color + radial glow
+- `.panel`, `.panel-header`, `.panel-title`, `.panel-sub`, `.panel-badge`
+- `.stbl`, `.stbl-badge`, `.sb-green/purple/gray/blue/teal/orange` — all have `[data-theme="dark"]` color overrides
+- `.lb-pct-high` (green gradient), `.lb-pct-mid` (orange gradient) for leaderboard bars
+
+### Views map
+| Route | View |
+|---|---|
+| `/dashboard` | `views/dashboard/DashboardView.vue` |
+| `/analytics/:appId` | `views/analytics/AnalyticsView.vue` |
+| `/conversations` | `views/conversations/ConversationsView.vue` |
+| `/conversations/:id` | `views/conversations/InboxView.vue` |
+| `/bots` | `views/bots/BotsView.vue` |
+| `/bots/:id` | `views/bots/BotDetailView.vue` |
+| `/flows/:id` | `views/flows/FlowEditorView.vue` |
+| `/settings/:botId` | `views/settings/AiSettingsView.vue` |
+| `/knowledge/:botId` | `views/knowledge-base/KnowledgeBaseView.vue` |
+| `/companies` | `views/companies/CompaniesView.vue` |
+| `/categories` | `views/categories/CategoriesView.vue` |
+| `/users` | `views/users/UsersView.vue` |
+| `/profile` | `views/profile/ProfileView.vue` |
