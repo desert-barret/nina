@@ -621,7 +621,7 @@ const PAD   = 16
 // ─── State ───────────────────────────────────────────────────────────────────
 const route     = useRoute()
 const authStore = useAuthStore()
-const appId     = computed(() => parseInt(route.params.appId as string))
+const appId     = computed(() => parseInt(route.params.companyId as string))
 
 const isAgent = computed(() => {
   if (authStore.user?.isSuperAdmin) return false
