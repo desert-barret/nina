@@ -148,7 +148,7 @@
         <div class="kpi-card" style="--accent:#94a3b8">
           <div class="kpi-header">
             <span class="kpi-label">Total histórico</span>
-            <div class="kpi-icon-wrap" style="background:#f8fafc">
+            <div class="kpi-icon-wrap" style="background:var(--bg)">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
             </div>
           </div>
@@ -602,12 +602,6 @@
         </div>
       </div>
 
-      <div v-if="!msgs.total && !convs.total" class="db-empty" style="padding:40px">
-        <div class="db-empty-icon">📊</div>
-        <h3>Sin datos aún</h3>
-        <p>Las métricas aparecen automáticamente cuando se procesen mensajes.</p>
-      </div>
-
     </template>
   </div>
 </template>
@@ -842,7 +836,7 @@ async function loadAll() {
 
 .refresh-btn {
   display: inline-flex; align-items: center; gap: 6px;
-  padding: 7px 14px; background: var(--text); color: var(--bg-card);
+  padding: 7px 14px; background: var(--primary); color: white;
   border-radius: 8px; font-size: 12px; font-weight: 600;
   border: none; cursor: pointer; font-family: inherit;
   transition: all 0.15s;
