@@ -73,7 +73,6 @@ HTTP Request
 | `ai` | Integración OpenAI GPT-4o + Whisper |
 | `webhooks` | Normalización de payloads Meta / YCloud |
 | `integrations` | Gestión de canales WhatsApp por bot |
-| `tickets` | Sistema de tickets vinculado a conversaciones |
 | `analytics` | Métricas de conversaciones, mensajes y tiempos |
 | `media` | Upload, storage y transcripción de audio |
 | `categories` | Taxonomía de categorías y subcategorías |
