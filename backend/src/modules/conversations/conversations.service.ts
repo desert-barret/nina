@@ -112,6 +112,9 @@ export class ConversationsService {
     const qb = this.convsRepo
       .createQueryBuilder('c')
       .leftJoinAndSelect('c.assignedAgent', 'assignedAgent')
+      .leftJoinAndSelect('c.client', 'client')
+      .leftJoinAndSelect('client.tagAssignments', 'tagAssignment')
+      .leftJoinAndSelect('tagAssignment.tag', 'ctag')
       .where('c.botId = :botId', { botId });
 
     if (status && status !== 'all') {

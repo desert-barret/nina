@@ -124,6 +124,19 @@
               <span class="cli-cat">{{ conv.currentFlowCategoryName }}</span>
               <span v-if="conv.currentFlowSubcategoryName" class="cli-subcat">/ {{ conv.currentFlowSubcategoryName }}</span>
             </div>
+            <!-- Tag dots -->
+            <div v-if="conv.client?.tagAssignments?.length" class="cli-tags-dots">
+              <span
+                v-for="(a, idx) in conv.client.tagAssignments.slice(0, 4)"
+                :key="a.tagId ?? idx"
+                class="cli-tag-dot"
+                :style="{ background: a.tag?.color }"
+                :title="a.tag?.name"
+              ></span>
+              <span v-if="conv.client.tagAssignments.length > 4" class="cli-tags-more">
+                +{{ conv.client.tagAssignments.length - 4 }}
+              </span>
+            </div>
           </div>
 
           <span v-if="isUnread(conv) && selectedId !== conv.id" class="cli-unread-dot"></span>
@@ -369,9 +382,66 @@
             </div>
           </div>
 
-          <!-- Etiquetas -->
+          <!-- Tags del cliente -->
+          <div class="ip-section ip-client-tags-section" v-if="selected.clientId">
+            <div class="ip-section-title-row">
+              <div class="ip-section-title">Tags del cliente</div>
+              <div class="ip-tags-add-wrap">
+                <button
+                  v-if="availableTagsToAdd.length"
+                  :class="['ip-add-tag-btn', showTagPicker && 'ip-add-tag-btn-active']"
+                  @click="showTagPicker = !showTagPicker"
+                  :disabled="clientTagsSaving"
+                  title="Agregar tag"
+                >
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+                  Agregar
+                </button>
+                <!-- Tag picker dropdown -->
+                <Transition name="tag-picker">
+                  <div v-if="showTagPicker" class="ip-tag-picker" @click.stop>
+                    <div class="ip-tag-picker-header">Seleccionar tag</div>
+                    <button
+                      v-for="tag in availableTagsToAdd"
+                      :key="tag.id"
+                      class="ip-tag-option"
+                      @click="assignClientTag(tag.id)"
+                    >
+                      <span class="ip-tag-option-dot" :style="{ background: tag.color }"></span>
+                      <span class="ip-tag-option-name" :style="{ color: tag.color }">{{ tag.name }}</span>
+                    </button>
+                  </div>
+                </Transition>
+              </div>
+            </div>
+            <!-- Assigned tags -->
+            <div class="ip-client-tags-list">
+              <span
+                v-for="(a, idx) in (selected.client?.tagAssignments ?? [])"
+                :key="a.tagId ?? idx"
+                class="ip-client-tag-pill"
+                :style="{ background: a.tag?.color + '18', color: a.tag?.color, borderColor: a.tag?.color + '44' }"
+              >
+                <span class="ip-ctp-dot" :style="{ background: a.tag?.color }"></span>
+                {{ a.tag?.name }}
+                <button
+                  class="ip-ctp-remove"
+                  @click="removeClientTag(a.tagId)"
+                  :disabled="clientTagsSaving"
+                  title="Quitar tag"
+                >
+                  <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                </button>
+              </span>
+              <span v-if="!selected.client?.tagAssignments?.length" class="ip-no-client-tags">
+                Sin tags asignados
+              </span>
+            </div>
+          </div>
+
+          <!-- Estado de la conversación -->
           <div class="ip-section">
-            <div class="ip-section-title">Etiquetas</div>
+            <div class="ip-section-title">Estado conversación</div>
             <div class="ip-tags-wrap">
               <span v-if="selected.currentFlowLabel" class="ip-tag ip-tag-flow">
                 <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg>
@@ -388,7 +458,7 @@
                 {{ ({ low:'Baja', high:'Alta', urgent:'Urgente' } as Record<string,string>)[selected.priority] || selected.priority }}
               </span>
               <span v-if="!selected.currentFlowLabel && !selected.currentFlowCategoryName && (!selected.priority || selected.priority === 'normal')" class="ip-no-tags">
-                Sin etiquetas asignadas
+                Sin estado activo
               </span>
             </div>
           </div>
@@ -573,7 +643,7 @@
 
 <script setup lang="ts">
 import { useFirebaseUpload } from '@/composables/useFirebaseUpload'
-import { categoriesApi, conversationsApi, messagesApi } from '@/services/api'
+import { categoriesApi, clientsApi, conversationsApi, messagesApi } from '@/services/api'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import dayjs from 'dayjs'
@@ -653,6 +723,52 @@ const activeFiltersCount = computed(() => {
   if (dateFrom.value || dateTo.value) n++
   return n
 })
+
+// ─── Client tags ──────────────────────────────────────────────────────────────
+const allClientTags    = ref<any[]>([])
+const clientTagsSaving = ref(false)
+const showTagPicker    = ref(false)
+
+async function loadAllClientTags() {
+  const companyId = parseInt(localStorage.getItem('currentAppId') || '0')
+  if (!companyId) return
+  try { allClientTags.value = (await clientsApi.getTags(companyId)) as unknown as any[] } catch {}
+}
+
+async function assignClientTag(tagId: number) {
+  if (!selected.value?.clientId) return
+  showTagPicker.value = false
+  clientTagsSaving.value = true
+  try {
+    await clientsApi.assignTag(selected.value.clientId, tagId)
+    const tag = allClientTags.value.find(t => t.id === tagId)
+    if (tag) {
+      const assignments = [...(selected.value.client?.tagAssignments ?? []), { tagId, tag }]
+      selected.value = { ...selected.value, client: { ...selected.value.client, tagAssignments: assignments } }
+      const idx = conversations.value.findIndex(c => c.id === selected.value.id)
+      if (idx !== -1) conversations.value[idx] = { ...conversations.value[idx], client: selected.value.client }
+    }
+  } catch {} finally { clientTagsSaving.value = false }
+}
+
+async function removeClientTag(tagId: number) {
+  if (!selected.value?.clientId) return
+  clientTagsSaving.value = true
+  try {
+    await clientsApi.removeTag(selected.value.clientId, tagId)
+    const assignments = (selected.value.client?.tagAssignments ?? []).filter((a: any) => a.tagId !== tagId)
+    selected.value = { ...selected.value, client: { ...selected.value.client, tagAssignments: assignments } }
+    const idx = conversations.value.findIndex(c => c.id === selected.value.id)
+    if (idx !== -1) conversations.value[idx] = { ...conversations.value[idx], client: selected.value.client }
+  } catch {} finally { clientTagsSaving.value = false }
+}
+
+const assignedTagIds = computed<Set<number>>(() =>
+  new Set((selected.value?.client?.tagAssignments ?? []).map((a: any) => a.tagId as number))
+)
+const availableTagsToAdd = computed(() =>
+  allClientTags.value.filter(t => !assignedTagIds.value.has(t.id))
+)
 
 // ─── Category in info panel ────────────────────────────────────────────────────
 const infoCategoryId    = ref<number | null>(null)
@@ -777,6 +893,7 @@ async function selectConversation(conv: any) {
   selectedId.value    = conv.id
   infoCategoryId.value    = conv.currentFlowCategoryId ?? null
   infoSubcategoryId.value = conv.currentFlowSubcategoryId ?? null
+  showTagPicker.value = false
   markRead(conv)
   mobilePanel.value = 'chat'
   await loadMessages(conv.id, true)
@@ -938,6 +1055,7 @@ onMounted(async () => {
   await Promise.all([
     loadConversations(),
     categoriesApi.getAll().then(d => { allCategories.value = d as unknown as any[] }).catch(() => {}),
+    loadAllClientTags(),
   ])
   pollInterval = setInterval(async () => {
     await loadConversations(true)
@@ -1283,6 +1401,30 @@ onUnmounted(() => { if (pollInterval) clearInterval(pollInterval) })
 .cli-row-3 svg { color: var(--text-muted); flex-shrink: 0; }
 .cli-cat  { font-size: 10px; font-weight: 600; color: var(--info); white-space: nowrap; }
 .cli-subcat { font-size: 10px; color: var(--text-muted); white-space: nowrap; }
+
+/* Tag dots in conv list */
+.cli-tags-dots {
+  display: flex; align-items: center; gap: 4px;
+  margin-top: 5px;
+}
+.cli-tag-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1.5px rgba(255,255,255,0.6), 0 1px 3px rgba(0,0,0,0.18);
+  transition: transform 0.12s;
+}
+.cli-tag-dot:hover { transform: scale(1.4); }
+.cl-item-active .cli-tag-dot { box-shadow: 0 0 0 1.5px var(--primary-light), 0 1px 3px rgba(0,0,0,0.18); }
+.cli-tags-more {
+  font-size: 9px; font-weight: 700;
+  color: var(--text-muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0 4px;
+  line-height: 14px;
+}
 
 .cli-unread-dot {
   width: 8px; height: 8px;
@@ -1716,6 +1858,85 @@ onUnmounted(() => { if (pollInterval) clearInterval(pollInterval) })
 [data-theme="dark"] .ip-tag-prio-high   { background: #1c0a00; color: #fdba74; border-color: #9a3412; }
 [data-theme="dark"] .ip-tag-prio-urgent { background: #1c0000; color: #fca5a5; border-color: #991b1b; }
 .ip-no-tags { font-size: 12px; color: var(--text-muted); font-style: italic; }
+
+/* Client tags section */
+.ip-client-tags-section { position: relative; }
+.ip-section-title-row {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px;
+}
+.ip-section-title-row .ip-section-title { margin-bottom: 0; }
+.ip-tags-add-wrap { position: relative; }
+
+.ip-add-tag-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600;
+  background: var(--primary-light); color: var(--primary);
+  border: 1.5px solid var(--primary);
+  cursor: pointer; transition: all 0.15s;
+}
+.ip-add-tag-btn:hover { background: var(--primary); color: #fff; }
+.ip-add-tag-btn-active { background: var(--primary); color: #fff; }
+.ip-add-tag-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Tag picker dropdown */
+.ip-tag-picker {
+  position: absolute; right: 0; top: calc(100% + 6px);
+  background: var(--bg-card);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-lg);
+  min-width: 160px; max-width: 220px;
+  z-index: 50;
+  overflow: hidden;
+}
+.ip-tag-picker-header {
+  padding: 8px 12px 6px;
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--text-muted);
+  border-bottom: 1px solid var(--border-light);
+}
+.ip-tag-option {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; padding: 8px 12px;
+  background: transparent; border: none; cursor: pointer;
+  text-align: left; transition: background 0.12s;
+}
+.ip-tag-option:hover { background: var(--bg); }
+.ip-tag-option-dot {
+  width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0;
+}
+.ip-tag-option-name { font-size: 13px; font-weight: 600; }
+
+/* Transition */
+.tag-picker-enter-active, .tag-picker-leave-active { transition: all 0.15s ease; }
+.tag-picker-enter-from, .tag-picker-leave-to { opacity: 0; transform: translateY(-6px) scale(0.97); }
+
+/* Assigned client tags */
+.ip-client-tags-list {
+  display: flex; flex-wrap: wrap; gap: 6px;
+}
+.ip-client-tag-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 6px 4px 10px;
+  border-radius: 20px; border: 1.5px solid transparent;
+  font-size: 12px; font-weight: 600;
+  transition: box-shadow 0.15s;
+}
+.ip-client-tag-pill:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+.ip-ctp-dot {
+  width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+}
+.ip-ctp-remove {
+  width: 16px; height: 16px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.08); border: none; border-radius: 50%;
+  cursor: pointer; color: inherit; opacity: 0.7;
+  transition: all 0.12s; flex-shrink: 0; padding: 0;
+}
+.ip-ctp-remove:hover { opacity: 1; background: rgba(0,0,0,0.18); transform: scale(1.15); }
+.ip-ctp-remove:disabled { opacity: 0.3; cursor: not-allowed; }
+.ip-no-client-tags { font-size: 12px; color: var(--text-muted); font-style: italic; }
 
 /* Mini stats */
 .ip-mini-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }

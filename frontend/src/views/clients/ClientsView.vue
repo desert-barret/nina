@@ -166,7 +166,13 @@
       <div class="modal tags-modal">
         <div class="modal-header">
           <div>
-            <h3 class="modal-title">{{ t('clients.tags.title') }}</h3>
+            <h3 class="modal-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px;vertical-align:-2px">
+                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+                <circle cx="7" cy="7" r="1.5" fill="currentColor"/>
+              </svg>
+              {{ t('clients.tags.title') }}
+            </h3>
             <p class="modal-subtitle">{{ t('clients.tags.subtitle') }}</p>
           </div>
           <button class="modal-close" @click="showTagsPanel = false">
@@ -178,7 +184,8 @@
 
         <!-- Create tag form -->
         <div class="tag-create-form">
-          <div class="tag-form-row">
+          <div class="tcf-section-label">Nueva etiqueta</div>
+          <div class="tcf-row">
             <input
               class="tag-name-input"
               type="text"
@@ -186,16 +193,36 @@
               :placeholder="t('clients.tags.namePlaceholder')"
               @keydown.enter="createTag"
             />
+          </div>
+          <div class="tcf-colors-row">
+            <span class="tcf-colors-label">Color:</span>
             <div class="color-swatches">
               <button
                 v-for="c in TAG_COLORS"
                 :key="c"
-                class="color-swatch"
-                :style="{ background: c, boxShadow: newTag.color === c ? `0 0 0 2px white, 0 0 0 4px ${c}` : 'none' }"
+                :class="['color-swatch', newTag.color === c && 'swatch-selected']"
+                :style="{ background: c }"
                 @click="newTag.color = c"
-              />
+              >
+                <svg v-if="newTag.color === c" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.5"><path d="M20 6L9 17l-5-5"/></svg>
+              </button>
             </div>
-            <button class="btn-primary btn-sm" @click="createTag" :disabled="tagSaving">
+          </div>
+          <!-- Live preview -->
+          <div class="tcf-preview-row">
+            <span class="tcf-preview-label">Vista previa:</span>
+            <span
+              class="tag-pill-lg tcf-preview-pill"
+              :style="{ background: newTag.color + '22', color: newTag.color, borderColor: newTag.color + '55' }"
+            >
+              <span class="tag-dot" :style="{ background: newTag.color }"></span>
+              {{ newTag.name || 'Nombre de la etiqueta' }}
+            </span>
+          </div>
+          <div class="tcf-actions">
+            <button class="btn-primary btn-sm" @click="createTag" :disabled="tagSaving || !newTag.name.trim()">
+              <svg v-if="!tagSaving" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+              <span v-if="tagSaving" class="mini-spin"></span>
               {{ tagSaving ? t('clients.tags.saving') : t('clients.tags.new') }}
             </button>
           </div>
@@ -203,39 +230,82 @@
         </div>
 
         <!-- Tags list -->
+        <div class="tags-list-header" v-if="tags.length">
+          <span class="tcf-section-label">Etiquetas ({{ tags.length }})</span>
+        </div>
         <div class="tags-list">
-          <div v-if="!tags.length" class="tags-empty">{{ t('clients.tags.empty') }}</div>
-          <div v-for="tag in tags" :key="tag.id" class="tag-item">
+          <div v-if="!tags.length" class="tags-empty">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity:0.3">
+              <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+              <circle cx="7" cy="7" r="1.5" fill="currentColor"/>
+            </svg>
+            {{ t('clients.tags.empty') }}
+          </div>
+          <div v-for="tag in tags" :key="tag.id" :class="['tag-item', editingTag?.id === tag.id && 'tag-item-editing']">
             <template v-if="editingTag?.id === tag.id">
-              <input class="tag-edit-input" v-model="editingTag.name" @keydown.enter="saveTag" />
-              <div class="color-swatches color-swatches-sm">
-                <button
-                  v-for="c in TAG_COLORS"
-                  :key="c"
-                  class="color-swatch color-swatch-sm"
-                  :style="{ background: c, boxShadow: editingTag.color === c ? `0 0 0 2px white, 0 0 0 3px ${c}` : 'none' }"
-                  @click="editingTag.color = c"
-                />
+              <div class="tag-edit-block">
+                <input class="tag-edit-input" v-model="editingTag.name" @keydown.enter="saveTag" placeholder="Nombre" autofocus />
+                <div class="tcf-colors-row" style="margin-top:8px">
+                  <span class="tcf-colors-label">Color:</span>
+                  <div class="color-swatches">
+                    <button
+                      v-for="c in TAG_COLORS"
+                      :key="c"
+                      :class="['color-swatch', editingTag.color === c && 'swatch-selected']"
+                      :style="{ background: c }"
+                      @click="editingTag.color = c"
+                    >
+                      <svg v-if="editingTag.color === c" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.5"><path d="M20 6L9 17l-5-5"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="tcf-preview-row" style="margin-top:8px">
+                  <span class="tcf-preview-label">Vista previa:</span>
+                  <span class="tag-pill-lg tcf-preview-pill" :style="{ background: editingTag.color + '22', color: editingTag.color, borderColor: editingTag.color + '55' }">
+                    <span class="tag-dot" :style="{ background: editingTag.color }"></span>
+                    {{ editingTag.name || 'Nombre' }}
+                  </span>
+                </div>
+                <div class="tag-edit-actions">
+                  <button class="btn-primary btn-sm" @click="saveTag" :disabled="tagSaving">
+                    <span v-if="tagSaving" class="mini-spin"></span>
+                    {{ t('clients.tags.save') }}
+                  </button>
+                  <button class="btn-ghost btn-sm" @click="editingTag = null">{{ t('clients.tags.cancel') }}</button>
+                </div>
               </div>
-              <button class="btn-primary btn-sm" @click="saveTag" :disabled="tagSaving">{{ t('clients.tags.save') }}</button>
-              <button class="btn-ghost btn-sm" @click="editingTag = null">{{ t('clients.tags.cancel') }}</button>
             </template>
             <template v-else>
-              <span class="tag-pill-lg" :style="{ background: tag.color + '22', color: tag.color, borderColor: tag.color + '55' }">
-                {{ tag.name }}
-              </span>
-              <button class="icon-btn" @click="startEditTag(tag)" title="Editar">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                </svg>
-              </button>
-              <button class="icon-btn icon-btn-danger" @click="deleteTag(tag)" title="Eliminar">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <polyline points="3 6 5 6 21 6"/>
-                  <path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/>
-                </svg>
-              </button>
+              <div class="tag-item-left">
+                <span class="tag-color-dot" :style="{ background: tag.color }"></span>
+                <span class="tag-pill-lg" :style="{ background: tag.color + '22', color: tag.color, borderColor: tag.color + '55' }">
+                  {{ tag.name }}
+                </span>
+              </div>
+              <div class="tag-item-actions">
+                <button class="icon-btn" @click="startEditTag(tag)" title="Editar">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                  </svg>
+                </button>
+                <button
+                  :class="['icon-btn', pendingDeleteId === tag.id ? 'icon-btn-danger-arm' : 'icon-btn-danger']"
+                  @click="confirmDeleteTag(tag)"
+                  :title="pendingDeleteId === tag.id ? 'Confirmar eliminar' : 'Eliminar'"
+                >
+                  <template v-if="pendingDeleteId === tag.id">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                  </template>
+                  <template v-else>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="3 6 5 6 21 6"/>
+                      <path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/>
+                    </svg>
+                  </template>
+                </button>
+                <span v-if="pendingDeleteId === tag.id" class="delete-confirm-hint">Click para confirmar</span>
+              </div>
             </template>
           </div>
         </div>
@@ -280,11 +350,13 @@ const filterTagId = ref<number | string>('')
 let searchTimer: ReturnType<typeof setTimeout>
 
 // ── Tags panel ────────────────────────────────────────────────────────────────
-const showTagsPanel = ref(false)
-const newTag    = ref({ name: '', color: TAG_COLORS[0] })
-const editingTag = ref<any>(null)
-const tagSaving  = ref(false)
-const tagError   = ref('')
+const showTagsPanel   = ref(false)
+const newTag          = ref({ name: '', color: TAG_COLORS[0] })
+const editingTag      = ref<any>(null)
+const tagSaving       = ref(false)
+const tagError        = ref('')
+const pendingDeleteId = ref<number | null>(null)
+let   pendingDeleteTimer: ReturnType<typeof setTimeout> | null = null
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function n(v: number | null | undefined) {
@@ -415,8 +487,21 @@ async function saveTag() {
   finally { tagSaving.value = false }
 }
 
+function confirmDeleteTag(tag: any) {
+  if (pendingDeleteId.value === tag.id) {
+    // Second click — execute delete
+    if (pendingDeleteTimer) clearTimeout(pendingDeleteTimer)
+    pendingDeleteId.value = null
+    deleteTag(tag)
+  } else {
+    // First click — arm the confirmation
+    if (pendingDeleteTimer) clearTimeout(pendingDeleteTimer)
+    pendingDeleteId.value = tag.id
+    pendingDeleteTimer = setTimeout(() => { pendingDeleteId.value = null }, 3000)
+  }
+}
+
 async function deleteTag(tag: any) {
-  if (!confirm(t('clients.tags.deleteConfirm').replace('{name}', tag.name))) return
   try {
     await clientsApi.deleteTag(tag.id, selectedAppId.value!)
     await loadTags()
@@ -662,77 +747,161 @@ onMounted(async () => {
 }
 
 /* ── Tags Modal ──────────────────────────────────────────────── */
-.tags-modal { width: 520px; max-height: 85vh; display: flex; flex-direction: column; }
+.tags-modal { width: 540px; max-height: 88vh; display: flex; flex-direction: column; }
 .modal-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 
 .tag-create-form {
-  padding: 16px 0;
+  padding: 16px 20px;
   border-bottom: 1px solid var(--border-light);
-  margin-bottom: 16px;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  margin-bottom: 0;
 }
-.tag-form-row {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+.tcf-section-label {
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.07em; color: var(--text-muted);
+  margin-bottom: 10px; display: block;
 }
+.tcf-row { margin-bottom: 12px; }
 .tag-name-input {
-  flex: 1; min-width: 140px;
-  padding: 8px 12px;
+  width: 100%;
+  padding: 9px 14px;
   border: 1.5px solid var(--border);
   border-radius: var(--radius-sm);
-  font-size: 13px;
+  font-size: 14px;
   background: var(--bg-input); color: var(--text);
+  box-sizing: border-box;
+  transition: border-color 0.15s;
 }
-.tag-name-input:focus { outline: none; border-color: var(--primary); }
+.tag-name-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-glow, rgba(16,185,129,0.1)); }
 
-.color-swatches { display: flex; gap: 6px; flex-wrap: wrap; }
+.tcf-colors-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.tcf-colors-label { font-size: 12px; color: var(--text-muted); white-space: nowrap; flex-shrink: 0; }
+.color-swatches { display: flex; gap: 7px; flex-wrap: wrap; }
 .color-swatch {
-  width: 20px; height: 20px; border-radius: 50%;
+  width: 24px; height: 24px; border-radius: 50%;
   border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
   transition: transform 0.15s, box-shadow 0.15s;
   flex-shrink: 0;
+  position: relative;
 }
-.color-swatch:hover { transform: scale(1.2); }
-.color-swatches-sm { gap: 4px; }
-.color-swatch-sm { width: 16px; height: 16px; }
+.color-swatch:hover { transform: scale(1.15); }
+.swatch-selected {
+  box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 4px currentColor;
+  transform: scale(1.1);
+}
 
-.tags-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-.tags-empty { font-size: 13px; color: var(--text-muted); text-align: center; padding: 20px; }
+.tcf-preview-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.tcf-preview-label { font-size: 12px; color: var(--text-muted); white-space: nowrap; flex-shrink: 0; }
+.tcf-preview-pill { font-style: italic; opacity: 0.9; }
+
+.tcf-actions { display: flex; gap: 8px; }
+
+.tags-list-header {
+  padding: 12px 20px 6px;
+  border-top: 1px solid var(--border-light);
+}
+
+.tags-list {
+  flex: 1; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 8px 12px 12px;
+}
+.tags-empty {
+  font-size: 13px; color: var(--text-muted);
+  text-align: center; padding: 32px 20px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
 
 .tag-item {
-  display: flex; align-items: center; gap: 8px;
-  padding: 8px 10px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 12px;
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--bg-card);
   border: 1px solid var(--border-light);
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
-.tag-pill-lg {
-  flex: 1;
+.tag-item:hover { border-color: var(--border); box-shadow: var(--shadow-xs); }
+.tag-item-editing {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-glow, rgba(16,185,129,0.1));
+  background: var(--bg);
+}
+
+.tag-item-left { display: flex; align-items: center; gap: 8px; }
+.tag-color-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 2px rgba(0,0,0,0.08);
+}
+.tag-dot {
   display: inline-block;
+  width: 7px; height: 7px; border-radius: 50%;
+  margin-right: 5px; flex-shrink: 0;
+  vertical-align: 1px;
+}
+
+.tag-pill-lg {
+  display: inline-flex; align-items: center;
   padding: 4px 12px;
   border-radius: 20px;
   font-size: 12px; font-weight: 600;
   border: 1px solid transparent;
+  white-space: nowrap;
 }
+
+.tag-item-actions { display: flex; align-items: center; gap: 4px; }
+
+.tag-edit-block { width: 100%; }
 .tag-edit-input {
-  flex: 1;
-  padding: 5px 10px;
+  width: 100%;
+  padding: 7px 12px;
   border: 1.5px solid var(--primary);
   border-radius: var(--radius-sm);
   font-size: 13px;
   background: var(--bg-input); color: var(--text);
+  box-sizing: border-box;
 }
+.tag-edit-actions { display: flex; gap: 8px; margin-top: 10px; }
+
 .icon-btn {
-  width: 28px; height: 28px;
+  width: 30px; height: 30px;
   display: flex; align-items: center; justify-content: center;
-  background: transparent; border: none;
+  background: transparent; border: 1px solid transparent;
   border-radius: var(--radius-sm);
   cursor: pointer; color: var(--text-muted);
   transition: all 0.15s;
 }
-.icon-btn:hover { background: var(--border-light); color: var(--text); }
-.icon-btn-danger:hover { background: var(--danger-light); color: var(--danger); }
+.icon-btn:hover { background: var(--bg); border-color: var(--border-light); color: var(--text); }
+.icon-btn-danger:hover { background: var(--danger-light); color: var(--danger); border-color: var(--danger); }
+.icon-btn-danger-arm {
+  background: var(--danger) !important;
+  color: #fff !important;
+  border-color: var(--danger) !important;
+  animation: arm-pulse 0.4s ease;
+}
+@keyframes arm-pulse { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+.delete-confirm-hint {
+  font-size: 10px; color: var(--danger);
+  white-space: nowrap; font-weight: 600;
+  animation: fade-in 0.2s ease;
+}
+@keyframes fade-in { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; } }
+
+.mini-spin {
+  display: inline-block;
+  width: 10px; height: 10px;
+  border: 2px solid rgba(255,255,255,0.4);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  margin-right: 4px;
+  vertical-align: -1px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
 
 .error-msg { color: var(--danger); font-size: 12px; margin-top: 6px; }
-
 .btn-sm { padding: 6px 12px; font-size: 12px; }
 
 /* ── Modal base (reuse globals + override) ────────────────────── */
