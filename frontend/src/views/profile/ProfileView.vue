@@ -94,6 +94,9 @@
 import { ref, computed, onMounted } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { authApi } from '@/services/api'
+import { useDialog } from '@/composables/useDialog'
+
+const { confirm, toast } = useDialog()
 
 const auth = useAuthStore()
 
@@ -135,13 +138,21 @@ async function revoke(id: string) {
 }
 
 async function revokeAll() {
-  if (!confirm('¿Cerrar todas las sesiones excepto la actual?')) return
+  const ok = await confirm({
+    title: 'Cerrar otras sesiones',
+    message: '¿Cerrar todas las sesiones excepto la actual? Deberás iniciar sesión de nuevo en tus otros dispositivos.',
+    variant: 'warning',
+    confirmText: 'Cerrar sesiones',
+  })
+  if (!ok) return
   revoking.value = true
   try {
     await authApi.revokeAllOtherSessions()
     sessions.value = sessions.value.filter(s => s.isCurrent)
+    toast({ message: 'Otras sesiones cerradas', variant: 'success' })
   } catch {
     error.value = 'Error al cerrar las sesiones.'
+    toast({ message: 'No se pudieron cerrar las sesiones', variant: 'danger' })
   } finally {
     revoking.value = false
   }

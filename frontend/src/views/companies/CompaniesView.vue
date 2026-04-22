@@ -367,6 +367,9 @@
 import { ref, onMounted, reactive } from 'vue'
 import { companiesApi, usersApi, botsApi } from '@/services/api'
 import { usePermissions } from '@/composables/usePermissions'
+import { useDialog } from '@/composables/useDialog'
+
+const { confirm, toast } = useDialog()
 
 const { can } = usePermissions()
 
@@ -453,9 +456,20 @@ async function createCompany() {
 }
 
 async function deleteCompany(id: number) {
-  if (!confirm('Delete this company? This action cannot be undone.')) return
-  await companiesApi.delete(id)
-  await loadCompanies()
+  const ok = await confirm({
+    title: 'Delete company',
+    message: 'Delete this company? This action cannot be undone.',
+    variant: 'danger',
+    confirmText: 'Delete',
+  })
+  if (!ok) return
+  try {
+    await companiesApi.delete(id)
+    await loadCompanies()
+    toast({ message: 'Company deleted', variant: 'success' })
+  } catch (e: any) {
+    toast({ message: e?.message || 'Error deleting company', variant: 'danger' })
+  }
 }
 
 async function openUsers(company: any) {
@@ -489,9 +503,20 @@ async function addUser() {
 }
 
 async function removeUser(userId: number) {
-  if (!confirm('Remove this user from the company?')) return
-  await companiesApi.removeUser(selectedCompany.value.id, userId)
-  companyUsers.value = (await companiesApi.getUsers(selectedCompany.value.id)) as any
+  const ok = await confirm({
+    title: 'Remove user',
+    message: 'Remove this user from the company?',
+    variant: 'danger',
+    confirmText: 'Remove',
+  })
+  if (!ok) return
+  try {
+    await companiesApi.removeUser(selectedCompany.value.id, userId)
+    companyUsers.value = (await companiesApi.getUsers(selectedCompany.value.id)) as any
+    toast({ message: 'User removed', variant: 'success' })
+  } catch (e: any) {
+    toast({ message: e?.message || 'Error removing user', variant: 'danger' })
+  }
 }
 
 // ── Bot permissions management ─────────────────────────────────────

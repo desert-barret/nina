@@ -180,13 +180,13 @@
               <!-- Dots recv -->
               <circle v-for="(d,i) in msgTrend" :key="'r'+i"
                 :cx="ptX(i,msgTrend.length)" :cy="ptY(d.received,msgMax)"
-                r="3" fill="#3b82f6" stroke="white" stroke-width="1.5">
+                r="3" fill="#3b82f6" stroke="var(--bg-card)" stroke-width="1.5">
                 <title>{{ sDate(d.date) }}: {{ d.received }} recibidos</title>
               </circle>
               <!-- Dots sent -->
               <circle v-for="(d,i) in msgTrend" :key="'s'+i"
                 :cx="ptX(i,msgTrend.length)" :cy="ptY(d.sent,msgMax)"
-                r="3" fill="#22c55e" stroke="white" stroke-width="1.5">
+                r="3" fill="#22c55e" stroke="var(--bg-card)" stroke-width="1.5">
                 <title>{{ sDate(d.date) }}: {{ d.sent }} enviados</title>
               </circle>
             </svg>
@@ -698,7 +698,19 @@ onMounted(async () => {
   align-items: flex-start;
   flex-wrap: wrap;
   gap: 14px;
+  position: sticky;
+  top: -28px;
+  z-index: 10;
+  padding: 14px 0;
+  margin: -14px 0 0;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: saturate(180%) blur(10px);
+  -webkit-backdrop-filter: saturate(180%) blur(10px);
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s ease;
 }
+.db-appbar:has(+ *) { border-bottom-color: var(--border-light); }
+@media (max-width: 640px) { .db-appbar { top: -16px; padding: 10px 0; } }
 
 @media (max-width: 640px) {
   .db-appbar-right { width: 100%; justify-content: flex-start; }
@@ -709,20 +721,35 @@ onMounted(async () => {
 .db-title {
   font-size: 24px;
   font-weight: 800;
-  color: var(--text);
+  background: linear-gradient(135deg, var(--text) 0%, var(--text-secondary) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
   letter-spacing: -0.03em;
   margin: 0;
 }
 .app-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   background: var(--primary-light);
   color: var(--primary-dark);
   font-size: 11px;
   font-weight: 700;
-  padding: 3px 10px;
+  padding: 3px 10px 3px 8px;
   border-radius: 20px;
   border: 1px solid rgba(37,211,102,0.3);
   letter-spacing: 0.02em;
 }
+.app-pill::before {
+  content: '';
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-glow);
+  animation: pulse-dot 2.2s ease-in-out infinite;
+}
+[data-theme="dark"] .app-pill { color: #4ade80; }
 .db-subtitle { font-size: 12px; color: var(--text-muted); margin: 0; }
 
 .db-appbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -765,8 +792,8 @@ onMounted(async () => {
   align-items: center;
   gap: 6px;
   padding: 7px 14px;
-  background: var(--text);
-  color: var(--bg-card);
+  background: var(--primary);
+  color: white;
   border-radius: 8px;
   font-size: 12px;
   font-weight: 600;
@@ -775,9 +802,11 @@ onMounted(async () => {
   transition: all 0.15s;
   white-space: nowrap;
   font-family: inherit;
+  box-shadow: 0 2px 8px var(--primary-glow);
 }
-.refresh-btn:hover { opacity: 0.85; transform: translateY(-1px); }
-.refresh-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.refresh-btn:hover { background: var(--primary-dark); transform: translateY(-1px); box-shadow: 0 4px 12px var(--primary-glow); }
+.refresh-btn:active { transform: translateY(0); box-shadow: 0 1px 4px var(--primary-glow); }
+.refresh-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
 
 @keyframes spin { to { transform: rotate(360deg); } }
 .spin { animation: spin 0.8s linear infinite; }
@@ -885,6 +914,9 @@ onMounted(async () => {
   color: var(--text);
   line-height: 1;
   letter-spacing: -0.03em;
+  position: relative;
+  z-index: 1;
+  font-variant-numeric: tabular-nums;
 }
 .kpi-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 20px; }
 .kpi-total { font-size: 11px; color: var(--text-muted); }

@@ -245,6 +245,9 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
+import { useDialog } from '@/composables/useDialog';
+
+const { confirm } = useDialog();
 
 const props = defineProps<{
   node: any
@@ -413,10 +416,14 @@ function apply() {
 }
 
 // ── Delete ───────────────────────────────────────────
-function confirmDelete() {
-  if (confirm(`¿Eliminar el nodo "${local.label || props.node.type}"?\nTambién se eliminarán sus conexiones.`)) {
-    emit('delete', props.node.id)
-  }
+async function confirmDelete() {
+  const ok = await confirm({
+    title: 'Eliminar nodo',
+    message: `¿Eliminar el nodo "${local.label || props.node.type}"?\nTambién se eliminarán sus conexiones.`,
+    variant: 'danger',
+    confirmText: 'Eliminar',
+  });
+  if (ok) emit('delete', props.node.id);
 }
 </script>
 

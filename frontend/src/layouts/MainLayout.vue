@@ -173,6 +173,8 @@
         <RouterView />
       </div>
     </main>
+
+    <DialogHost />
   </div>
 </template>
 
@@ -183,6 +185,7 @@ import { useAuthStore } from '@/stores/auth'
 import { authApi } from '@/services/api'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import DialogHost from '@/components/common/DialogHost.vue'
 
 const { t, locale, setLocale } = useI18n()
 const { theme, toggleTheme } = useTheme()

@@ -193,10 +193,10 @@
               <polygon :points="areaPoints(msgTrend,'sent',maxMsg)" fill="url(#ag-sent)"/>
               <polyline :points="linePoints(msgTrend,'received',maxMsg)" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
               <polyline :points="linePoints(msgTrend,'sent',maxMsg)" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle v-for="(d,i) in msgTrend" :key="'r'+i" :cx="ptX(i,msgTrend.length)" :cy="ptY(d.received,maxMsg)" r="3" fill="#3b82f6" stroke="white" stroke-width="1.5">
+              <circle v-for="(d,i) in msgTrend" :key="'r'+i" :cx="ptX(i,msgTrend.length)" :cy="ptY(d.received,maxMsg)" r="3" fill="#3b82f6" stroke="var(--bg-card)" stroke-width="1.5">
                 <title>{{ fd(d.date) }}: {{ d.received }} recibidos</title>
               </circle>
-              <circle v-for="(d,i) in msgTrend" :key="'s'+i" :cx="ptX(i,msgTrend.length)" :cy="ptY(d.sent,maxMsg)" r="3" fill="#22c55e" stroke="white" stroke-width="1.5">
+              <circle v-for="(d,i) in msgTrend" :key="'s'+i" :cx="ptX(i,msgTrend.length)" :cy="ptY(d.sent,maxMsg)" r="3" fill="#22c55e" stroke="var(--bg-card)" stroke-width="1.5">
                 <title>{{ fd(d.date) }}: {{ d.sent }} enviados</title>
               </circle>
             </svg>
@@ -993,20 +993,46 @@ async function loadAll() {
 .db-appbar {
   display: flex; justify-content: space-between;
   align-items: flex-start; flex-wrap: wrap; gap: 14px;
+  position: sticky;
+  top: -28px;
+  z-index: 10;
+  padding: 14px 0;
+  margin: -14px 0 0;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: saturate(180%) blur(10px);
+  -webkit-backdrop-filter: saturate(180%) blur(10px);
+  border-bottom: 1px solid var(--border-light);
 }
+@media (max-width: 640px) { .db-appbar { top: -16px; padding: 10px 0; } }
 .db-appbar-left { display: flex; flex-direction: column; gap: 3px; }
 .db-title-wrap  { display: flex; align-items: center; gap: 10px; }
 .db-title {
   font-size: 24px; font-weight: 800;
-  color: var(--text); letter-spacing: -0.03em; margin: 0;
+  background: linear-gradient(135deg, var(--text) 0%, var(--text-secondary) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: -0.03em; margin: 0;
 }
 .app-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   background: var(--primary-light);
   color: var(--primary-dark);
   font-size: 11px; font-weight: 700;
-  padding: 3px 10px; border-radius: 20px;
+  padding: 3px 10px 3px 8px; border-radius: 20px;
   border: 1px solid rgba(37,211,102,0.3); letter-spacing: 0.02em;
 }
+.app-pill::before {
+  content: '';
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-glow);
+  animation: pulse-dot 2.2s ease-in-out infinite;
+}
+[data-theme="dark"] .app-pill { color: #4ade80; }
 .db-subtitle { font-size: 12px; color: var(--text-muted); margin: 0; }
 .db-appbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
@@ -1069,9 +1095,18 @@ async function loadAll() {
   display: flex; align-items: center; gap: 7px;
   font-size: 10px; font-weight: 700; color: var(--text-muted);
   text-transform: uppercase; letter-spacing: 0.1em;
-  padding-bottom: 6px;
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--border);
   margin-top: 6px;
+  position: relative;
+}
+.sec-label::after {
+  content: '';
+  position: absolute;
+  left: 0; bottom: -1px;
+  width: 32px; height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--primary), transparent);
 }
 
 /* ═══ KPI Strip ══════════════════════════════════════════════════════════════ */
@@ -1104,7 +1139,7 @@ async function loadAll() {
 .kpi-header { display: flex; justify-content: space-between; align-items: center; }
 .kpi-label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
 .kpi-icon-wrap { width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.kpi-value { font-size: 30px; font-weight: 800; color: var(--text); line-height: 1; letter-spacing: -0.03em; }
+.kpi-value { font-size: 30px; font-weight: 800; color: var(--text); line-height: 1; letter-spacing: -0.03em; position: relative; z-index: 1; font-variant-numeric: tabular-nums; }
 .kpi-meta { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; min-height: 18px; }
 .kpi-total { font-size: 11px; color: var(--text-muted); }
 .kpi-badge { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; }

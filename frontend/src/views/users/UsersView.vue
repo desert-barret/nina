@@ -217,6 +217,9 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { usersApi, authApi } from '@/services/api'
+import { useDialog } from '@/composables/useDialog'
+
+const { confirm, toast } = useDialog()
 
 const PERMISSIONS = [
   {
@@ -327,12 +330,19 @@ async function submitForm() {
 }
 
 async function removeUser(user: any) {
-  if (!confirm(`¿Eliminar a ${user.name}? Esta acción es irreversible.`)) return
+  const ok = await confirm({
+    title: 'Eliminar usuario',
+    message: `¿Seguro que deseas eliminar a ${user.name}? Esta acción es irreversible.`,
+    variant: 'danger',
+    confirmText: 'Eliminar',
+  })
+  if (!ok) return
   try {
     await usersApi.delete(user.id)
     await loadUsers()
+    toast({ message: `${user.name} eliminado`, variant: 'success' })
   } catch (e: any) {
-    alert(e?.message || 'Error al eliminar usuario')
+    toast({ message: e?.message || 'Error al eliminar usuario', variant: 'danger' })
   }
 }
 

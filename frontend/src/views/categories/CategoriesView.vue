@@ -142,6 +142,9 @@ import { categoriesApi, companiesApi } from '@/services/api'
 import { usePermissions } from '@/composables/usePermissions'
 import { useAuthStore } from '@/stores/auth'
 import { useI18n } from '@/composables/useI18n'
+import { useDialog } from '@/composables/useDialog'
+
+const { confirm, toast } = useDialog()
 
 const { can } = usePermissions()
 const auth = useAuthStore()
@@ -217,9 +220,20 @@ async function deleteCategory(cat: any) {
   const msg = count
     ? t('categories.deleteWithSubs', { count })
     : t('categories.deleteConfirm', { name: cat.name })
-  if (!confirm(msg)) return
-  await categoriesApi.delete(cat.id)
-  await load()
+  const ok = await confirm({
+    title: t('categories.deleteTitle') || 'Eliminar categoría',
+    message: msg,
+    variant: 'danger',
+    confirmText: t('common.delete') || 'Eliminar',
+  })
+  if (!ok) return
+  try {
+    await categoriesApi.delete(cat.id)
+    await load()
+    toast({ message: t('categories.deleted') || 'Categoría eliminada', variant: 'success' })
+  } catch (e: any) {
+    toast({ message: e?.message || 'Error al eliminar', variant: 'danger' })
+  }
 }
 
 // ── Subcategory CRUD ─────────────────────────────────────────────────────────
@@ -247,9 +261,20 @@ async function saveSubcategory() {
   } finally { subModal.value.saving = false }
 }
 async function deleteSubcategory(sub: any) {
-  if (!confirm(t('categories.deleteSubConfirm', { name: sub.name }))) return
-  await categoriesApi.deleteSubcategory(sub.id)
-  await load()
+  const ok = await confirm({
+    title: t('categories.deleteSubTitle') || 'Eliminar subcategoría',
+    message: t('categories.deleteSubConfirm', { name: sub.name }),
+    variant: 'danger',
+    confirmText: t('common.delete') || 'Eliminar',
+  })
+  if (!ok) return
+  try {
+    await categoriesApi.deleteSubcategory(sub.id)
+    await load()
+    toast({ message: t('categories.subDeleted') || 'Subcategoría eliminada', variant: 'success' })
+  } catch (e: any) {
+    toast({ message: e?.message || 'Error al eliminar', variant: 'danger' })
+  }
 }
 </script>
 

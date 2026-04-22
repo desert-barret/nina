@@ -227,7 +227,10 @@ import { usePermissions } from '@/composables/usePermissions'
 import { companiesApi } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { useBotsStore } from '@/stores/bots'
+import { useDialog } from '@/composables/useDialog'
 import { computed, onMounted, reactive, ref } from 'vue'
+
+const { confirm, toast } = useDialog()
 
 const { can, canOnBot, loadBotPermissions } = usePermissions()
 const auth = useAuthStore()
@@ -320,8 +323,19 @@ async function createBot() {
 }
 
 async function removeBot(id: number) {
-  if (!confirm('¿Eliminar este bot? Esta acción es irreversible.')) return
-  await store.remove(id)
+  const ok = await confirm({
+    title: 'Eliminar bot',
+    message: '¿Seguro que deseas eliminar este bot? Esta acción es irreversible.',
+    variant: 'danger',
+    confirmText: 'Eliminar',
+  })
+  if (!ok) return
+  try {
+    await store.remove(id)
+    toast({ message: 'Bot eliminado', variant: 'success' })
+  } catch (e: any) {
+    toast({ message: e?.message || 'Error al eliminar el bot', variant: 'danger' })
+  }
 }
 </script>
 

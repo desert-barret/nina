@@ -273,6 +273,9 @@ import { botsApi, flowsApi, integrationsApi, categoriesApi } from '@/services/ap
 import { usePermissions } from '@/composables/usePermissions'
 import { useAuthStore } from '@/stores/auth'
 import { useI18n } from '@/composables/useI18n'
+import { useDialog } from '@/composables/useDialog'
+
+const { confirm, toast } = useDialog()
 
 const { t } = useI18n()
 
@@ -362,7 +365,7 @@ async function savePriority() {
     if (idx !== -1) flows.value[idx] = { ...flows.value[idx], priority: editingPriority.value }
     priorityFlow.value = null
   } catch (e) {
-    alert(t('botDetail.flows.saveError'))
+    toast({ message: t('botDetail.flows.saveError'), variant: 'danger' })
   }
 }
 
@@ -453,9 +456,16 @@ function cleanFlowName(name: string): string {
 function createFlow() { openCreateFlow() }
 
 async function deleteFlow(id: number) {
-  if (!confirm('¿Eliminar este flujo?')) return
+  const ok = await confirm({
+    title: 'Eliminar flujo',
+    message: '¿Seguro que deseas eliminar este flujo? Esta acción no se puede deshacer.',
+    variant: 'danger',
+    confirmText: 'Eliminar',
+  })
+  if (!ok) return
   await flowsApi.delete(id)
   flows.value = flows.value.filter(f => f.id !== id)
+  toast({ message: 'Flujo eliminado', variant: 'success' })
 }
 
 async function addIntegration() {
@@ -478,9 +488,16 @@ async function saveEditIntegration() {
 }
 
 async function deleteIntegration(id: number) {
-  if (!confirm('¿Eliminar integración?')) return
+  const ok = await confirm({
+    title: 'Eliminar integración',
+    message: '¿Seguro que deseas eliminar esta integración?',
+    variant: 'danger',
+    confirmText: 'Eliminar',
+  })
+  if (!ok) return
   await integrationsApi.delete(id)
   integrations.value = integrations.value.filter(i => i.id !== id)
+  toast({ message: 'Integración eliminada', variant: 'success' })
 }
 </script>
 

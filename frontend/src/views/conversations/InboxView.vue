@@ -643,6 +643,7 @@
 
 <script setup lang="ts">
 import { useFirebaseUpload } from '@/composables/useFirebaseUpload'
+import { useDialog } from '@/composables/useDialog'
 import { categoriesApi, clientsApi, conversationsApi, messagesApi } from '@/services/api'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -674,6 +675,7 @@ const PAGE_LIMIT        = 50
 const allCategories = ref<any[]>([])
 const fileInputRef  = ref<HTMLInputElement>()
 const { uploadFile: uploadToFirebase, uploading } = useFirebaseUpload()
+const { toast: notifyToast } = useDialog()
 const lightboxSrc   = ref<string | null>(null)
 const infoPanelOpen = ref(window.innerWidth > 900)
 const mobilePanel   = ref<'list' | 'chat'>('list')
@@ -998,7 +1000,12 @@ async function onFileSelected(event: Event) {
     await conversationsApi.sendMedia(selected.value.id, type, firebaseUrl, file.name, file.type)
     await loadMessages(selected.value.id, true)
   } catch (err: any) {
-    alert('Error al enviar archivo: ' + (err?.message || 'Error desconocido'))
+    notifyToast({
+      title: 'Error al enviar archivo',
+      message: err?.message || 'Ocurrió un error inesperado',
+      variant: 'danger',
+      duration: 5000,
+    })
   }
 }
 function resolveMediaType(mimeType: string, fileName: string): string {
