@@ -62,19 +62,19 @@ export class Client {
   // ── Denormalized counters (incremented atomically, never recalculated) ──────
 
   /** Messages sent BY the client → inbound messages */
-  @Column({ default: 0, unsigned: true })
+  @Column({ default: 0 })
   totalMessagesSent: number;
 
   /** Messages sent TO the client → outbound messages */
-  @Column({ default: 0, unsigned: true })
+  @Column({ default: 0 })
   totalMessagesReceived: number;
 
   /** Cumulative AI prompt tokens consumed for this client */
-  @Column({ default: 0, unsigned: true })
+  @Column({ default: 0 })
   totalTokensPrompt: number;
 
   /** Cumulative AI completion tokens consumed for this client */
-  @Column({ default: 0, unsigned: true })
+  @Column({ default: 0 })
   totalTokensCompletion: number;
 
   @Column({ type: 'json', nullable: true })

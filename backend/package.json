@@ -1,7 +1,7 @@
 {
   "name": "nina-backend",
   "version": "1.0.0",
-  "description": "WhatsApp Chatbot Backend - NestJS + MySQL",
+  "description": "WhatsApp Chatbot Backend - NestJS + PostgreSQL",
   "scripts": {
     "build": "nest build",
     "start": "node dist/main",
@@ -26,11 +26,11 @@
     "firebase-admin": "^13.7.0",
     "form-data": "^4.0.0",
     "multer": "^1.4.5-lts.1",
-    "mysql2": "^3.6.0",
     "nest-winston": "^1.9.4",
     "openai": "^4.20.0",
     "passport": "^0.6.0",
     "passport-jwt": "^4.0.1",
+    "pg": "^8.20.0",
     "reflect-metadata": "^0.1.13",
     "rxjs": "^7.8.1",
     "typeorm": "^0.3.17",
@@ -44,6 +44,7 @@
     "@types/multer": "^1.4.11",
     "@types/node": "^20.0.0",
     "@types/passport-jwt": "^3.0.13",
+    "@types/pg": "^8.20.0",
     "typescript": "^5.1.3"
   }
 }

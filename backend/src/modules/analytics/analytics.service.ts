@@ -86,33 +86,34 @@ export class AnalyticsService {
     allowedBotIds?: number[] | null,
   ) {
     const db = this.companyUsersRepo.manager;
-    const { dateWhere, dateParams } = this._dateFilter('c.createdAt', dateFrom, dateTo);
-
-    const botFilter = this._botFilter('b.id', allowedBotIds);
+    const p = new ParamBuilder();
+    const dateWhere = this._dateFilter('c."createdAt"', dateFrom, dateTo, p);
+    const companyPh = p.push(companyId);
+    const botFilter = this._botFilter('b.id', allowedBotIds, p);
 
     const rows: any[] = await db.query(
       `
       SELECT
-        b.id                                                        AS botId,
-        b.name                                                      AS botName,
-        b.isActive                                                  AS isActive,
-        COUNT(DISTINCT c.id)                                        AS totalConversations,
-        COUNT(DISTINCT CASE WHEN c.status = 'active' THEN c.id END) AS activeConversations,
-        COUNT(DISTINCT CASE WHEN c.mode   = 'human'  THEN c.id END) AS humanConversations,
-        COUNT(m.id)                                                 AS totalMessages,
-        SUM(CASE WHEN m.direction = 'inbound'  THEN 1 ELSE 0 END)  AS received,
-        SUM(CASE WHEN m.direction = 'outbound' THEN 1 ELSE 0 END)  AS sent,
-        SUM(CASE WHEN m.source    = 'ai'       THEN 1 ELSE 0 END)  AS byAi,
-        SUM(CASE WHEN m.source    = 'flow'     THEN 1 ELSE 0 END)  AS byFlow,
-        SUM(CASE WHEN m.source    = 'human'    THEN 1 ELSE 0 END)  AS byHuman
+        b.id                                                        AS "botId",
+        b.name                                                      AS "botName",
+        b."isActive"                                                AS "isActive",
+        COUNT(DISTINCT c.id)                                        AS "totalConversations",
+        COUNT(DISTINCT CASE WHEN c.status = 'active' THEN c.id END) AS "activeConversations",
+        COUNT(DISTINCT CASE WHEN c.mode   = 'human'  THEN c.id END) AS "humanConversations",
+        COUNT(m.id)                                                 AS "totalMessages",
+        SUM(CASE WHEN m.direction = 'inbound'  THEN 1 ELSE 0 END)   AS received,
+        SUM(CASE WHEN m.direction = 'outbound' THEN 1 ELSE 0 END)   AS sent,
+        SUM(CASE WHEN m.source    = 'ai'       THEN 1 ELSE 0 END)   AS "byAi",
+        SUM(CASE WHEN m.source    = 'flow'     THEN 1 ELSE 0 END)   AS "byFlow",
+        SUM(CASE WHEN m.source    = 'human'    THEN 1 ELSE 0 END)   AS "byHuman"
       FROM bots b
-      LEFT JOIN conversations c ON c.botId = b.id${dateWhere ? ` AND ${dateWhere}` : ''}
-      LEFT JOIN messages m ON m.conversationId = c.id
-      WHERE b.companyId = ?${botFilter.sql}
-      GROUP BY b.id, b.name, b.isActive
-      ORDER BY totalMessages DESC
+      LEFT JOIN conversations c ON c."botId" = b.id${dateWhere ? ` AND ${dateWhere}` : ''}
+      LEFT JOIN messages m ON m."conversationId" = c.id
+      WHERE b."companyId" = ${companyPh}${botFilter}
+      GROUP BY b.id, b.name, b."isActive"
+      ORDER BY "totalMessages" DESC
       `,
-      [...dateParams, companyId, ...botFilter.params],
+      p.values,
     );
 
     return rows.map((r) => ({
@@ -141,42 +142,44 @@ export class AnalyticsService {
     allowedBotIds?: number[] | null,
   ) {
     const db = this.companyUsersRepo.manager;
-    const { dateWhere, dateParams } = this._dateFilter('c.createdAt', dateFrom, dateTo);
+    const p = new ParamBuilder();
 
-    const botSubquery = allowedBotIds
-      ? `SELECT id FROM bots WHERE companyId = ? AND id IN (${allowedBotIds.map(() => '?').join(',')})`
-      : 'SELECT id FROM bots WHERE companyId = ?';
-    const botSubParams = allowedBotIds ? [companyId, ...allowedBotIds] : [companyId];
+    const companyPh = p.push(companyId);
+    let botSubquery: string;
+    if (allowedBotIds) {
+      const botPhs = allowedBotIds.map((id) => p.push(id)).join(',');
+      botSubquery = `SELECT id FROM bots WHERE "companyId" = ${companyPh} AND id IN (${botPhs})`;
+    } else {
+      botSubquery = `SELECT id FROM bots WHERE "companyId" = ${companyPh}`;
+    }
 
     let sql = `
       SELECT
-        u.id                                                                    AS agentId,
-        u.name                                                                  AS agentName,
-        u.email                                                                 AS agentEmail,
-        COUNT(DISTINCT c.id)                                                    AS conversationsManaged,
-        SUM(CASE WHEN c.status = 'closed' THEN 1 ELSE 0 END)                  AS resolved,
-        SUM(CASE WHEN c.status = 'active' THEN 1 ELSE 0 END)                  AS pending,
-        AVG(TIMESTAMPDIFF(MINUTE, c.createdAt, c.takenAt))                    AS avgFirstResponseMinutes
+        u.id                                                                    AS "agentId",
+        u.name                                                                  AS "agentName",
+        u.email                                                                 AS "agentEmail",
+        COUNT(DISTINCT c.id)                                                    AS "conversationsManaged",
+        SUM(CASE WHEN c.status = 'closed' THEN 1 ELSE 0 END)                   AS resolved,
+        SUM(CASE WHEN c.status = 'active' THEN 1 ELSE 0 END)                   AS pending,
+        AVG(EXTRACT(EPOCH FROM (c."takenAt" - c."createdAt")) / 60.0)          AS "avgFirstResponseMinutes"
       FROM conversations c
-      INNER JOIN users u ON u.id = c.assignedAgentId
-      WHERE c.botId IN (${botSubquery})
-        AND c.assignedAgentId IS NOT NULL
+      INNER JOIN users u ON u.id = c."assignedAgentId"
+      WHERE c."botId" IN (${botSubquery})
+        AND c."assignedAgentId" IS NOT NULL
     `;
-    const params: any[] = [...botSubParams];
 
+    const dateWhere = this._dateFilter('c."createdAt"', dateFrom, dateTo, p);
     if (dateWhere) {
       sql += ` AND ${dateWhere}`;
-      params.push(...dateParams);
     }
 
     if (targetAgentId) {
-      sql += ' AND c.assignedAgentId = ?';
-      params.push(targetAgentId);
+      sql += ` AND c."assignedAgentId" = ${p.push(targetAgentId)}`;
     }
 
-    sql += ' GROUP BY u.id, u.name, u.email ORDER BY conversationsManaged DESC';
+    sql += ' GROUP BY u.id, u.name, u.email ORDER BY "conversationsManaged" DESC';
 
-    const rows: any[] = await db.query(sql, params);
+    const rows: any[] = await db.query(sql, p.values);
 
     return rows.map((r) => ({
       agentId: r.agentId,
@@ -200,25 +203,28 @@ export class AnalyticsService {
     allowedBotIds?: number[] | null,
   ) {
     const db = this.companyUsersRepo.manager;
-    const { sqlWhere, sqlParams } = this._dateRange('m.createdAt', dateFrom, dateTo, 30);
-    const botFilter = this._botFilter('b.id', allowedBotIds);
+    const p = new ParamBuilder();
+
+    const companyPh = p.push(companyId);
+    const botFilter = this._botFilter('b.id', allowedBotIds, p);
+    const sqlWhere = this._dateRange('m."createdAt"', dateFrom, dateTo, 30, p);
 
     const rows: any[] = await db.query(
       `
       SELECT
-        DATE(m.createdAt)                                           AS date,
-        COUNT(m.id)                                                 AS total,
-        SUM(CASE WHEN m.direction = 'inbound'  THEN 1 ELSE 0 END)  AS received,
-        SUM(CASE WHEN m.direction = 'outbound' THEN 1 ELSE 0 END)  AS sent
+        (m."createdAt")::date                                         AS date,
+        COUNT(m.id)                                                   AS total,
+        SUM(CASE WHEN m.direction = 'inbound'  THEN 1 ELSE 0 END)    AS received,
+        SUM(CASE WHEN m.direction = 'outbound' THEN 1 ELSE 0 END)    AS sent
       FROM messages m
-      INNER JOIN conversations c ON c.id = m.conversationId
-      INNER JOIN bots b ON b.id = c.botId
-      WHERE b.companyId = ?${botFilter.sql}
+      INNER JOIN conversations c ON c.id = m."conversationId"
+      INNER JOIN bots b ON b.id = c."botId"
+      WHERE b."companyId" = ${companyPh}${botFilter}
         AND ${sqlWhere}
-      GROUP BY DATE(m.createdAt)
-      ORDER BY DATE(m.createdAt) ASC
+      GROUP BY (m."createdAt")::date
+      ORDER BY (m."createdAt")::date ASC
       `,
-      [companyId, ...botFilter.params, ...sqlParams],
+      p.values,
     );
 
     return rows.map((r) => ({
@@ -238,31 +244,33 @@ export class AnalyticsService {
     allowedBotIds?: number[] | null,
   ) {
     const db = this.companyUsersRepo.manager;
-    const { dateWhere, dateParams } = this._dateFilter('ac.createdAt', dateFrom, dateTo);
     try { await db.query('SELECT 1 FROM ai_consumptions LIMIT 1'); } catch { return { totals: { totalCalls: 0, promptTokens: 0, completionTokens: 0, totalTokens: 0, totalCostUsd: 0, chatCalls: 0, transcriptionCalls: 0 }, bots: [] }; }
 
-    const botFilter = this._botFilter('b.id', allowedBotIds);
+    const p = new ParamBuilder();
+    const dateWhere = this._dateFilter('ac."createdAt"', dateFrom, dateTo, p);
+    const companyPh = p.push(companyId);
+    const botFilter = this._botFilter('b.id', allowedBotIds, p);
 
     const rows: any[] = await db.query(
       `
       SELECT
-        b.id                              AS botId,
-        b.name                            AS botName,
-        b.isActive                        AS isActive,
-        COUNT(ac.id)                      AS totalCalls,
-        SUM(ac.promptTokens)              AS promptTokens,
-        SUM(ac.completionTokens)          AS completionTokens,
-        SUM(ac.totalTokens)               AS totalTokens,
-        SUM(ac.costUsd)                   AS totalCostUsd,
-        SUM(CASE WHEN ac.aiType = 'chat'           THEN 1 ELSE 0 END) AS chatCalls,
-        SUM(CASE WHEN ac.aiType = 'transcription'  THEN 1 ELSE 0 END) AS transcriptionCalls
+        b.id                              AS "botId",
+        b.name                            AS "botName",
+        b."isActive"                      AS "isActive",
+        COUNT(ac.id)                      AS "totalCalls",
+        SUM(ac."promptTokens")            AS "promptTokens",
+        SUM(ac."completionTokens")        AS "completionTokens",
+        SUM(ac."totalTokens")             AS "totalTokens",
+        SUM(ac."costUsd")                 AS "totalCostUsd",
+        SUM(CASE WHEN ac."aiType" = 'chat'           THEN 1 ELSE 0 END) AS "chatCalls",
+        SUM(CASE WHEN ac."aiType" = 'transcription'  THEN 1 ELSE 0 END) AS "transcriptionCalls"
       FROM bots b
-      LEFT JOIN ai_consumptions ac ON ac.botId = b.id${dateWhere ? ` AND ${dateWhere}` : ''}
-      WHERE b.companyId = ?${botFilter.sql}
-      GROUP BY b.id, b.name, b.isActive
-      ORDER BY totalCostUsd DESC
+      LEFT JOIN ai_consumptions ac ON ac."botId" = b.id${dateWhere ? ` AND ${dateWhere}` : ''}
+      WHERE b."companyId" = ${companyPh}${botFilter}
+      GROUP BY b.id, b.name, b."isActive"
+      ORDER BY "totalCostUsd" DESC
       `,
-      [...dateParams, companyId, ...botFilter.params],
+      p.values,
     );
 
     const bots = rows.map((r) => ({
@@ -301,28 +309,30 @@ export class AnalyticsService {
     allowedBotIds?: number[] | null,
   ) {
     const db = this.companyUsersRepo.manager;
-    const { dateWhere, dateParams } = this._dateFilter('ac.createdAt', dateFrom, dateTo);
     try { await db.query('SELECT 1 FROM ai_consumptions LIMIT 1'); } catch { return []; }
 
-    const botFilter = this._botFilter('b.id', allowedBotIds);
+    const p = new ParamBuilder();
+    const companyPh = p.push(companyId);
+    const botFilter = this._botFilter('b.id', allowedBotIds, p);
+    const dateWhere = this._dateFilter('ac."createdAt"', dateFrom, dateTo, p);
 
     const rows: any[] = await db.query(
       `
       SELECT
         ac.model                          AS model,
-        ac.aiType                         AS aiType,
-        COUNT(ac.id)                      AS totalCalls,
-        SUM(ac.promptTokens)              AS promptTokens,
-        SUM(ac.completionTokens)          AS completionTokens,
-        SUM(ac.totalTokens)               AS totalTokens,
-        SUM(ac.costUsd)                   AS totalCostUsd
+        ac."aiType"                       AS "aiType",
+        COUNT(ac.id)                      AS "totalCalls",
+        SUM(ac."promptTokens")            AS "promptTokens",
+        SUM(ac."completionTokens")        AS "completionTokens",
+        SUM(ac."totalTokens")             AS "totalTokens",
+        SUM(ac."costUsd")                 AS "totalCostUsd"
       FROM ai_consumptions ac
-      INNER JOIN bots b ON b.id = ac.botId
-      WHERE b.companyId = ?${botFilter.sql}${dateWhere ? ` AND ${dateWhere}` : ''}
-      GROUP BY ac.model, ac.aiType
-      ORDER BY totalCostUsd DESC
+      INNER JOIN bots b ON b.id = ac."botId"
+      WHERE b."companyId" = ${companyPh}${botFilter}${dateWhere ? ` AND ${dateWhere}` : ''}
+      GROUP BY ac.model, ac."aiType"
+      ORDER BY "totalCostUsd" DESC
       `,
-      [companyId, ...botFilter.params, ...dateParams],
+      p.values,
     );
 
     return rows.map((r) => ({
@@ -339,59 +349,48 @@ export class AnalyticsService {
   // ─── PRIVADOS ─────────────────────────────────────────────────────────────
 
   /** Builds an IN clause for filtering by allowed bot IDs. null = no filter. */
-  private _botFilter(col: string, allowedBotIds: number[] | null | undefined): { sql: string; params: number[] } {
-    if (!allowedBotIds) return { sql: '', params: [] };
-    if (allowedBotIds.length === 0) return { sql: ' AND 1=0', params: [] };
-    return {
-      sql: ` AND ${col} IN (${allowedBotIds.map(() => '?').join(',')})`,
-      params: allowedBotIds,
-    };
+  private _botFilter(col: string, allowedBotIds: number[] | null | undefined, p: ParamBuilder): string {
+    if (!allowedBotIds) return '';
+    if (allowedBotIds.length === 0) return ' AND 1=0';
+    const phs = allowedBotIds.map((id) => p.push(id)).join(',');
+    return ` AND ${col} IN (${phs})`;
   }
 
   private _dateRange(
     col: string,
-    dateFrom?: string,
-    dateTo?: string,
-    defaultDays = 30,
-  ): { sqlWhere: string; sqlParams: any[] } {
+    dateFrom: string | undefined,
+    dateTo: string | undefined,
+    defaultDays: number,
+    p: ParamBuilder,
+  ): string {
     if (dateFrom && dateTo) {
-      return {
-        sqlWhere: `${col} BETWEEN ? AND ?`,
-        sqlParams: [new Date(dateFrom), new Date(new Date(dateTo).setHours(23, 59, 59, 999))],
-      };
+      const a = p.push(new Date(dateFrom));
+      const b = p.push(new Date(new Date(dateTo).setHours(23, 59, 59, 999)));
+      return `${col} BETWEEN ${a} AND ${b}`;
     }
-    if (dateFrom) return { sqlWhere: `${col} >= ?`, sqlParams: [new Date(dateFrom)] };
+    if (dateFrom) return `${col} >= ${p.push(new Date(dateFrom))}`;
     if (dateTo) {
-      return {
-        sqlWhere: `${col} <= ?`,
-        sqlParams: [new Date(new Date(dateTo).setHours(23, 59, 59, 999))],
-      };
+      return `${col} <= ${p.push(new Date(new Date(dateTo).setHours(23, 59, 59, 999)))}`;
     }
-    return {
-      sqlWhere: `${col} >= DATE_SUB(CURDATE(), INTERVAL ? DAY)`,
-      sqlParams: [defaultDays],
-    };
+    return `${col} >= (CURRENT_DATE - INTERVAL '1 day' * ${p.push(defaultDays)})`;
   }
 
   private _dateFilter(
     col: string,
-    dateFrom?: string,
-    dateTo?: string,
-  ): { dateWhere: string; dateParams: any[] } {
+    dateFrom: string | undefined,
+    dateTo: string | undefined,
+    p: ParamBuilder,
+  ): string {
     if (dateFrom && dateTo) {
-      return {
-        dateWhere: `${col} BETWEEN ? AND ?`,
-        dateParams: [new Date(dateFrom), new Date(new Date(dateTo).setHours(23, 59, 59, 999))],
-      };
+      const a = p.push(new Date(dateFrom));
+      const b = p.push(new Date(new Date(dateTo).setHours(23, 59, 59, 999)));
+      return `${col} BETWEEN ${a} AND ${b}`;
     }
-    if (dateFrom) return { dateWhere: `${col} >= ?`, dateParams: [new Date(dateFrom)] };
+    if (dateFrom) return `${col} >= ${p.push(new Date(dateFrom))}`;
     if (dateTo) {
-      return {
-        dateWhere: `${col} <= ?`,
-        dateParams: [new Date(new Date(dateTo).setHours(23, 59, 59, 999))],
-      };
+      return `${col} <= ${p.push(new Date(new Date(dateTo).setHours(23, 59, 59, 999)))}`;
     }
-    return { dateWhere: '', dateParams: [] };
+    return '';
   }
 
   private async _conversationStats(
@@ -401,24 +400,28 @@ export class AnalyticsService {
     dateTo?: string,
     allowedBotIds?: number[] | null,
   ) {
-    const { dateWhere, dateParams } = this._dateFilter('c.createdAt', dateFrom, dateTo);
-    const botFilter = this._botFilter('b.id', allowedBotIds);
-    const whereExtra = (dateWhere ? ` AND ${dateWhere}` : '') + botFilter.sql;
-
+    const p = new ParamBuilder();
     const todayUtc = new Date().toISOString().slice(0, 10);
-    const [row]: any[] = await db.query(
+    const todayPh = p.push(todayUtc);
+    const companyPh = p.push(companyId);
+    const dateWhere = this._dateFilter('c."createdAt"', dateFrom, dateTo, p);
+    const botFilter = this._botFilter('b.id', allowedBotIds, p);
+    const whereExtra = (dateWhere ? ` AND ${dateWhere}` : '') + botFilter;
+
+    const rows: any[] = await db.query(
       `SELECT
-        COUNT(DISTINCT c.id)                                                           AS total,
-        COUNT(DISTINCT CASE WHEN c.status IN ('active','waiting') THEN c.id END)       AS active,
-        COUNT(DISTINCT CASE WHEN c.status = 'closed' THEN c.id END)                   AS closed,
-        COUNT(DISTINCT CASE WHEN c.mode   = 'human'  THEN c.id END)                   AS humanMode,
-        COUNT(DISTINCT CASE WHEN c.mode   = 'bot'    THEN c.id END)                   AS botMode,
-        COUNT(DISTINCT CASE WHEN DATE(c.createdAt) = ? THEN c.id END)                 AS today
+        COUNT(DISTINCT c.id)                                                                       AS total,
+        COUNT(DISTINCT CASE WHEN c.status IN ('active','waiting') THEN c.id END)                   AS active,
+        COUNT(DISTINCT CASE WHEN c.status = 'closed' THEN c.id END)                                AS closed,
+        COUNT(DISTINCT CASE WHEN c.mode   = 'human'  THEN c.id END)                                AS "humanMode",
+        COUNT(DISTINCT CASE WHEN c.mode   = 'bot'    THEN c.id END)                                AS "botMode",
+        COUNT(DISTINCT CASE WHEN (c."createdAt")::date = ${todayPh}::date THEN c.id END)           AS today
        FROM conversations c
-       INNER JOIN bots b ON b.id = c.botId
-       WHERE b.companyId = ?${whereExtra}`,
-      [todayUtc, companyId, ...dateParams, ...botFilter.params],
+       INNER JOIN bots b ON b.id = c."botId"
+       WHERE b."companyId" = ${companyPh}${whereExtra}`,
+      p.values,
     );
+    const row = rows[0] || {};
 
     return {
       total: Number(row.total) || 0,
@@ -437,26 +440,30 @@ export class AnalyticsService {
     dateTo?: string,
     allowedBotIds?: number[] | null,
   ) {
-    const { dateWhere, dateParams } = this._dateFilter('m.createdAt', dateFrom, dateTo);
-    const botFilter = this._botFilter('b.id', allowedBotIds);
-    const whereExtra = (dateWhere ? ` AND ${dateWhere}` : '') + botFilter.sql;
-
+    const p = new ParamBuilder();
     const todayUtc = new Date().toISOString().slice(0, 10);
-    const [row]: any[] = await db.query(
+    const todayPh = p.push(todayUtc);
+    const companyPh = p.push(companyId);
+    const dateWhere = this._dateFilter('m."createdAt"', dateFrom, dateTo, p);
+    const botFilter = this._botFilter('b.id', allowedBotIds, p);
+    const whereExtra = (dateWhere ? ` AND ${dateWhere}` : '') + botFilter;
+
+    const rows: any[] = await db.query(
       `SELECT
-        COUNT(m.id)                                                         AS total,
-        SUM(CASE WHEN m.direction = 'inbound'  THEN 1 ELSE 0 END)          AS received,
-        SUM(CASE WHEN m.direction = 'outbound' THEN 1 ELSE 0 END)          AS sent,
-        SUM(CASE WHEN m.source    = 'ai'       THEN 1 ELSE 0 END)          AS byAi,
-        SUM(CASE WHEN m.source    = 'flow'     THEN 1 ELSE 0 END)          AS byFlow,
-        SUM(CASE WHEN m.source    = 'human'    THEN 1 ELSE 0 END)          AS byHuman,
-        SUM(CASE WHEN DATE(m.createdAt) = ? THEN 1 ELSE 0 END)             AS today
+        COUNT(m.id)                                                                      AS total,
+        SUM(CASE WHEN m.direction = 'inbound'  THEN 1 ELSE 0 END)                       AS received,
+        SUM(CASE WHEN m.direction = 'outbound' THEN 1 ELSE 0 END)                       AS sent,
+        SUM(CASE WHEN m.source    = 'ai'       THEN 1 ELSE 0 END)                       AS "byAi",
+        SUM(CASE WHEN m.source    = 'flow'     THEN 1 ELSE 0 END)                       AS "byFlow",
+        SUM(CASE WHEN m.source    = 'human'    THEN 1 ELSE 0 END)                       AS "byHuman",
+        SUM(CASE WHEN (m."createdAt")::date = ${todayPh}::date THEN 1 ELSE 0 END)       AS today
        FROM messages m
-       INNER JOIN conversations c ON c.id = m.conversationId
-       INNER JOIN bots b ON b.id = c.botId
-       WHERE b.companyId = ?${whereExtra}`,
-      [todayUtc, companyId, ...dateParams, ...botFilter.params],
+       INNER JOIN conversations c ON c.id = m."conversationId"
+       INNER JOIN bots b ON b.id = c."botId"
+       WHERE b."companyId" = ${companyPh}${whereExtra}`,
+      p.values,
     );
+    const row = rows[0] || {};
 
     return {
       total: Number(row.total) || 0,
@@ -467,5 +474,14 @@ export class AnalyticsService {
       byHuman: Number(row.byHuman) || 0,
       today: Number(row.today) || 0,
     };
+  }
+}
+
+/** Helper — builds positional $N params for Postgres queries. */
+class ParamBuilder {
+  values: any[] = [];
+  push(v: any): string {
+    this.values.push(v);
+    return `$${this.values.length}`;
   }
 }

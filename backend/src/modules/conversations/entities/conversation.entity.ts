@@ -111,19 +111,19 @@ export class Conversation {
   // ── Denormalized counters (atomic increments, never recalculated) ─────────
 
   /** Messages sent BY the client in this conversation (inbound) */
-  @Column({ default: 0, unsigned: true })
+  @Column({ default: 0 })
   totalMessagesSent: number;
 
   /** Messages sent TO the client in this conversation (outbound) */
-  @Column({ default: 0, unsigned: true })
+  @Column({ default: 0 })
   totalMessagesReceived: number;
 
   /** AI prompt tokens consumed in this conversation */
-  @Column({ default: 0, unsigned: true })
+  @Column({ default: 0 })
   totalTokensPrompt: number;
 
   /** AI completion tokens consumed in this conversation */
-  @Column({ default: 0, unsigned: true })
+  @Column({ default: 0 })
   totalTokensCompletion: number;
 
   @OneToMany(() => Message, (msg) => msg.conversation)

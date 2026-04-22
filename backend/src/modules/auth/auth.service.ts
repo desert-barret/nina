@@ -83,8 +83,7 @@ export class AuthService {
       .createQueryBuilder('s')
       .where('s.userId = :userId', { userId })
       .andWhere('s.revokedAt IS NULL')
-      .orderBy('ISNULL(s.lastSeenAt)', 'ASC')
-      .addOrderBy('s.lastSeenAt', 'DESC')
+      .orderBy('s.lastSeenAt', 'DESC', 'NULLS LAST')
       .addOrderBy('s.createdAt', 'DESC')
       .getMany();
 

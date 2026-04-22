@@ -66,7 +66,8 @@ export class ClientsService {
         this.logger.log(`New client created: id=${client.id} externalId=${params.externalId} botId=${params.botId}`);
       } catch (err) {
         // Race condition — another request created the record between our SELECT and INSERT
-        if (err?.code === 'ER_DUP_ENTRY') {
+        // Postgres unique_violation SQLSTATE = 23505
+        if (err?.code === '23505' || err?.code === 'ER_DUP_ENTRY') {
           client = await this.clientsRepo.findOne({
             where: { companyId, botId: params.botId, externalId: params.externalId },
           });
@@ -176,7 +177,7 @@ export class ClientsService {
 
     if (params.search) {
       qb.andWhere(
-        '(c.name LIKE :search OR c.externalId LIKE :search OR c.username LIKE :search)',
+        '(c.name ILIKE :search OR c.externalId ILIKE :search OR c.username ILIKE :search)',
         { search: `%${params.search}%` },
       );
     }
@@ -283,67 +284,71 @@ export class ClientsService {
   ): Promise<any> {
     const db = this.dataSource.manager;
 
-    let botFilter = 'AND b.companyId = ?';
+    if (allowedBotIds && allowedBotIds.length === 0) {
+      return { total: 0, byBot: [], topByMessages: [], topByTokens: [] };
+    }
+
     const botParams: any[] = [companyId];
+    let botFilter = `AND b."companyId" = $1`;
 
     if (allowedBotIds) {
-      if (allowedBotIds.length === 0) {
-        return { total: 0, byBot: [], topByMessages: [], topByTokens: [] };
-      }
-      botFilter += ` AND c.botId IN (${allowedBotIds.map(() => '?').join(',')})`;
+      const phs = allowedBotIds.map((_, i) => `$${i + 2}`).join(',');
+      botFilter += ` AND c."botId" IN (${phs})`;
       botParams.push(...allowedBotIds);
     }
+
+    const safeLimit = Math.max(1, Math.min(100, Number(limit) || 10));
 
     const [totalRows, byBotRows, topMsgRows, topTokenRows] = await Promise.all([
       // Total clients
       db.query(
         `SELECT COUNT(*) AS total
          FROM clients c
-         INNER JOIN bots b ON b.id = c.botId
+         INNER JOIN bots b ON b.id = c."botId"
          WHERE 1=1 ${botFilter}`,
         botParams,
       ),
 
       // Breakdown by bot
       db.query(
-        `SELECT b.id AS botId, b.name AS botName, COUNT(c.id) AS totalClients,
-                SUM(c.totalMessagesSent) AS totalMessagesSent,
-                SUM(c.totalMessagesReceived) AS totalMessagesReceived,
-                SUM(c.totalTokensPrompt) AS totalTokensPrompt,
-                SUM(c.totalTokensCompletion) AS totalTokensCompletion
+        `SELECT b.id AS "botId", b.name AS "botName", COUNT(c.id) AS "totalClients",
+                SUM(c."totalMessagesSent") AS "totalMessagesSent",
+                SUM(c."totalMessagesReceived") AS "totalMessagesReceived",
+                SUM(c."totalTokensPrompt") AS "totalTokensPrompt",
+                SUM(c."totalTokensCompletion") AS "totalTokensCompletion"
          FROM clients c
-         INNER JOIN bots b ON b.id = c.botId
+         INNER JOIN bots b ON b.id = c."botId"
          WHERE 1=1 ${botFilter}
          GROUP BY b.id, b.name
-         ORDER BY totalClients DESC`,
+         ORDER BY "totalClients" DESC`,
         botParams,
       ),
 
       // Top clients by messages
       db.query(
-        `SELECT c.id, c.externalId, c.name, c.username, c.source, c.botId,
-                b.name AS botName,
-                c.totalMessagesSent, c.totalMessagesReceived,
-                (c.totalMessagesSent + c.totalMessagesReceived) AS totalMessages
+        `SELECT c.id, c."externalId", c.name, c.username, c.source, c."botId",
+                b.name AS "botName",
+                c."totalMessagesSent", c."totalMessagesReceived",
+                (c."totalMessagesSent" + c."totalMessagesReceived") AS "totalMessages"
          FROM clients c
-         INNER JOIN bots b ON b.id = c.botId
+         INNER JOIN bots b ON b.id = c."botId"
          WHERE 1=1 ${botFilter}
-         ORDER BY totalMessages DESC
-         LIMIT ${limit}`,
+         ORDER BY "totalMessages" DESC
+         LIMIT ${safeLimit}`,
         botParams,
       ),
 
       // Top clients by token consumption
       db.query(
-        `SELECT c.id, c.externalId, c.name, c.username, c.source, c.botId,
-                b.name AS botName,
-                c.totalTokensPrompt, c.totalTokensCompletion,
-                (c.totalTokensPrompt + c.totalTokensCompletion) AS totalTokens
+        `SELECT c.id, c."externalId", c.name, c.username, c.source, c."botId",
+                b.name AS "botName",
+                c."totalTokensPrompt", c."totalTokensCompletion",
+                (c."totalTokensPrompt" + c."totalTokensCompletion") AS "totalTokens"
          FROM clients c
-         INNER JOIN bots b ON b.id = c.botId
+         INNER JOIN bots b ON b.id = c."botId"
          WHERE 1=1 ${botFilter}
-         ORDER BY totalTokens DESC
-         LIMIT ${limit}`,
+         ORDER BY "totalTokens" DESC
+         LIMIT ${safeLimit}`,
         botParams,
       ),
     ]);

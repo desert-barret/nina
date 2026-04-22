@@ -33,10 +33,10 @@ export class UserSession {
   createdAt: Date;
 
   /** Updated periodically (max once every 5 min) on authenticated requests */
-  @Column({ type: 'datetime', nullable: true })
+  @Column({ type: 'timestamp', nullable: true })
   lastSeenAt: Date | null;
 
   /** Set when the session is explicitly revoked; null = active */
-  @Column({ type: 'datetime', nullable: true })
+  @Column({ type: 'timestamp', nullable: true })
   revokedAt: Date | null;
 }
